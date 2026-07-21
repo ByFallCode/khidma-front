@@ -1,0 +1,431 @@
+app-reservation-create-page {
+  display: block;
+  width: min(100%, 1120px);
+  margin-inline: auto;
+}
+
+.reservation-create-heading {
+  align-items: end;
+}
+
+.reservation-create-heading a {
+  display: inline-block;
+  margin-bottom: 10px;
+  color: var(--emerald);
+  font-size: var(--text-small);
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.reservation-create-heading h1 {
+  margin-bottom: 5px;
+}
+
+.reservation-create-heading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.reservation-create-loading,
+.reservation-create-card {
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+
+.reservation-create-loading {
+  color: var(--muted);
+  text-align: center;
+}
+
+.reservation-create-form {
+  gap: 12px;
+}
+
+.reservation-create-form .booking-step {
+  position: relative;
+  overflow: hidden;
+  padding: 17px 20px;
+  border-color: #d7e1dc;
+  box-shadow: 0 8px 28px rgba(25, 49, 40, 0.04);
+}
+
+.reservation-create-form .booking-step::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--emerald), #75b49e 45%, transparent 80%);
+  content: '';
+}
+
+.reservation-create-form .booking-step-heading {
+  margin-bottom: 11px;
+}
+
+.reservation-create-form .booking-context {
+  display: block;
+}
+
+.booking-primary-row,
+.booking-period-row {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.booking-primary-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.booking-period-row {
+  grid-template-columns: minmax(260px, 1fr) minmax(340px, 1.45fr) minmax(170px, 0.55fr);
+  align-items: end;
+  margin-top: 13px;
+}
+
+.booking-primary-row label,
+.booking-period-row label {
+  min-width: 0;
+}
+
+.booking-field-label {
+  display: block;
+  min-height: 18px;
+  color: var(--muted);
+  font-size: var(--text-small);
+  font-weight: 750;
+  line-height: 18px;
+}
+
+.booking-field-label b {
+  color: #c62828;
+  font-weight: 800;
+}
+
+.reservation-create-form .booking-context select,
+.reservation-create-form .booking-context input,
+.reservation-create-form .booking-team-fields select,
+.reservation-create-form .booking-row-fields select,
+.reservation-create-form .availability-button {
+  height: 42px;
+}
+
+.reservation-create-form .booking-team-fields label,
+.reservation-create-form .booking-row-fields label,
+.reservation-create-form .booking-context label {
+  gap: 4px;
+}
+
+.reservation-create-form .booking-row-fields label {
+  display: flex;
+  align-items: stretch;
+  flex-direction: column;
+  white-space: normal;
+}
+
+.reservation-create-form .booking-rows {
+  max-height: none;
+  overflow: visible;
+}
+
+.booking-period-row .availability-button {
+  width: 100%;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.date-range-input {
+  position: relative;
+  display: block;
+}
+
+.date-range-input > span {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  z-index: 1;
+  color: var(--emerald);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.date-range-input input,
+.date-range-input .flatpickr-input + input {
+  padding-left: 36px !important;
+  cursor: pointer;
+}
+
+.reservation-create-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+  background: color-mix(in srgb, var(--paper) 94%, transparent);
+  backdrop-filter: blur(8px);
+}
+
+.reservation-create-actions .ghost-button {
+  display: inline-grid;
+  place-items: center;
+  text-decoration: none;
+}
+
+.delegation-create-card .reservation-create-actions {
+  margin-bottom: -24px;
+  padding-inline: 0;
+  background: rgba(255, 255, 255, 0.95);
+}
+
+.delegation-progress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 20px 0 4px;
+  padding: 13px 15px;
+  border: 1px solid #cfe1da;
+  border-radius: 11px;
+  background: #f0f7f4;
+}
+
+.delegation-progress div {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.delegation-progress strong {
+  color: var(--emerald);
+  font-size: 1.25rem;
+}
+
+.delegation-progress span,
+.delegation-progress small {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.booking-empty-state {
+  padding: 28px;
+  border: 1px dashed #bfd0c8;
+  border-radius: 12px;
+  text-align: center;
+}
+
+.booking-empty-state p {
+  margin: 6px 0 15px;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+@media (max-width: 900px) {
+  .booking-period-row {
+    grid-template-columns: minmax(220px, 1fr) minmax(280px, 1.25fr);
+  }
+
+  .booking-period-row .availability-button {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 760px) {
+  .reservation-create-heading {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .reservation-create-heading button {
+    width: 100%;
+  }
+
+  .reservation-create-card,
+  .reservation-create-form .booking-step {
+    padding: 16px;
+  }
+
+  .reservation-create-actions {
+    margin-inline: -16px;
+    padding: 12px 16px;
+  }
+
+  .reservation-create-actions > * {
+    flex: 1;
+    min-height: 44px;
+  }
+
+  .delegation-progress {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 480px) {
+  .reservation-create-actions {
+    flex-direction: column-reverse;
+  }
+
+  .reservation-create-actions > * {
+    width: 100%;
+  }
+}
+
+@media (max-width: 600px) {
+  .booking-primary-row,
+  .booking-period-row {
+    grid-template-columns: 1fr;
+  }
+
+  .booking-period-row .availability-button {
+    grid-column: auto;
+  }
+}
+
+/* Liste compacte des personnes à héberger */
+.reservation-create-form .booking-rows {
+  gap: 7px;
+}
+
+.reservation-create-form .booking-rows section {
+  display: grid;
+  grid-template-columns: minmax(240px, 0.8fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: 16px;
+  min-height: 66px;
+  padding: 9px 12px;
+  border-color: #d9e3de;
+  border-radius: 12px;
+  background: #fcfefd;
+}
+
+.reservation-create-form .booking-rows section.unselected {
+  min-height: 58px;
+  opacity: 0.68;
+  background: #f4f6f4;
+}
+
+.reservation-create-form .booking-rows section > header {
+  display: grid;
+  grid-template-columns: 26px 38px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.reservation-create-form .guest-check {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  cursor: pointer;
+}
+
+.reservation-create-form .guest-check input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.reservation-create-form .guest-check span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid #aebdb6;
+  border-radius: 50%;
+  color: transparent;
+  background: #fff;
+  font-size: 0.72rem;
+  font-weight: 900;
+  transition: 0.16s ease;
+}
+
+.reservation-create-form .guest-check input:checked + span {
+  color: #fff;
+  border-color: var(--emerald);
+  background: var(--emerald);
+  box-shadow: 0 0 0 3px rgba(7, 91, 69, 0.11);
+}
+
+.reservation-create-form .guest-check input:focus-visible + span {
+  outline: 2px solid #71aa97;
+  outline-offset: 2px;
+}
+
+.reservation-create-form .booking-avatar {
+  width: 38px;
+  height: 38px;
+  border: 1px solid #bcd9cd;
+  border-radius: 50%;
+  color: var(--emerald-deep);
+  background: linear-gradient(145deg, #e7f5ef, #cce8dc);
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 850;
+}
+
+.reservation-create-form .booking-rows section > header > div:nth-of-type(2) {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.reservation-create-form .booking-rows header strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 0.76rem;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reservation-create-form .booking-rows header small {
+  color: var(--muted);
+  font-size: 0.68rem;
+}
+
+.reservation-create-form .booking-rows header i {
+  grid-column: 3;
+  margin: 1px 0 0;
+  font-size: 0.62rem;
+}
+
+.reservation-create-form .booking-row-fields {
+  display: grid;
+  grid-template-columns: minmax(190px, 1.5fr) minmax(125px, 0.7fr);
+  align-items: end;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+@media (max-width: 820px) {
+  .reservation-create-form .booking-rows section {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+}
+
+@media (max-width: 520px) {
+  .reservation-create-form .booking-row-fields {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,85 @@
+<div class="app-frame">
+  <button
+    class="mobile-menu"
+    type="button"
+    aria-label="Ouvrir le menu"
+    (click)="menuOpen.set(true)"
+  >
+    <span></span><span></span>
+  </button>
+
+  @if (menuOpen()) {
+    <button
+      class="backdrop"
+      type="button"
+      aria-label="Fermer le menu"
+      (click)="closeMenu()"
+    ></button>
+  }
+
+  <aside class="sidebar" [class.is-open]="menuOpen()">
+    <div class="brand">
+      <div class="brand-mark">
+        <img src="/logo-moukhadimatoul-khidma.webp" alt="Logo Moukhadimatoul Khidma" />
+      </div>
+      <div>
+        <strong>Moukhadimatoul</strong>
+        <span>Khidma · Touba</span>
+      </div>
+      <button class="sidebar-close" type="button" aria-label="Fermer le menu" (click)="closeMenu()">
+        ×
+      </button>
+    </div>
+
+    <nav aria-label="Navigation principale">
+      @for (item of navItems; track item.label) {
+        <a [routerLink]="item.route" routerLinkActive="active" (click)="closeMenu()">
+          <span class="nav-index">{{ item.icon }}</span>
+          <strong>{{ item.label }}</strong>
+        </a>
+      }
+    </nav>
+
+    <div class="sidebar-account">
+      <a routerLink="/mon-compte" routerLinkActive="active" (click)="closeMenu()">
+        <span class="avatar">{{
+          (auth.user()?.prenom || auth.claims()?.sub || 'M').charAt(0)
+        }}</span>
+        <span
+          ><strong>{{ auth.displayName() || 'Mon compte' }}</strong
+          ><small>{{
+            auth.user()?.accountType === 'ADMIN' ? 'Administrateur' : 'Agent Khidma'
+          }}</small></span
+        >
+      </a>
+      <button
+        class="logout-button"
+        type="button"
+        aria-label="Se déconnecter"
+        title="Se déconnecter"
+        (click)="auth.logout()"
+      >
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M10 5H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4" />
+          <path d="m15 16 4-4-4-4" />
+          <path d="M19 12H9" />
+        </svg>
+        <span>Se déconnecter</span>
+      </button>
+    </div>
+  </aside>
+
+  <main class="workspace">
+    <header class="topbar">
+      <div>
+        <strong>Moukhadimatoul Khidma</strong>
+      </div>
+      <div class="topbar-actions">
+        <a routerLink="/mon-compte" class="profile-link">{{
+          auth.displayName() || auth.claims()?.sub
+        }}</a>
+      </div>
+    </header>
+    <section class="page-container"><router-outlet /></section>
+  </main>
+</div>

@@ -1,0 +1,338 @@
+<header class="page-heading reservation-create-heading">
+  <div>
+    <a routerLink="/reservations">← Retour aux réservations</a>
+    <h1>{{ mode() === 'delegation' ? 'Nouvelle délégation' : 'Nouvelle réservation' }}</h1>
+    <p>
+      {{
+        mode() === 'delegation'
+          ? 'Créez le groupe puis poursuivez directement sa réservation.'
+          : 'Renseignez le séjour, l’encadrement et les chambres du groupe.'
+      }}
+    </p>
+  </div>
+  @if (mode() === 'booking') {
+    <button class="secondary-button compact" type="button" (click)="showDelegationForm()">
+      + Nouvelle délégation
+    </button>
+  } @else {
+    <button class="secondary-button compact" type="button" (click)="showBookingForm()">
+      Retour à la réservation
+    </button>
+  }
+</header>
+
+@if (error()) {
+  <div class="alert error" role="alert"><span>!</span>{{ error() }}</div>
+}
+@if (success()) {
+  <div class="alert success" role="status"><span>✓</span>{{ success() }}</div>
+}
+
+@if (loading()) {
+  <div class="reservation-create-loading" role="status">Préparation du formulaire…</div>
+} @else if (mode() === 'delegation') {
+  <section class="reservation-create-card delegation-create-card">
+    <form [formGroup]="delegationForm" (ngSubmit)="saveDelegation()">
+      <div class="form-grid">
+        <label class="required-label"
+          >Nom de la délégation<input
+            formControlName="nom"
+            required
+            placeholder="Ex. Délégation de Dakar" /></label
+        ><label class="required-label"
+          >Effectif annoncé<input type="number" min="1" max="50" formControlName="nombre" required
+        /></label>
+      </div>
+
+      <div formGroupName="chef">
+        <div class="form-divider"><span>Chef de délégation</span></div>
+        <div class="form-grid three">
+          <label class="required-label">Prénom<input formControlName="prenom" required /></label
+          ><label class="required-label">Nom<input formControlName="nom" required /></label
+          ><label class="required-label"
+            >Téléphone<input type="tel" formControlName="telephone" required /></label
+          ><label>Adresse<input formControlName="adresse" /></label
+          ><label class="wide-two">E-mail<input type="email" formControlName="email" /></label>
+        </div>
+      </div>
+
+      <div class="delegation-progress">
+        <div>
+          <strong>{{ delegationInviteForms.length + 1 }}</strong>
+          <span
+            >personne{{ delegationInviteForms.length ? 's' : '' }} enregistrée{{
+              delegationInviteForms.length ? 's' : ''
+            }}</span
+          >
+        </div>
+        <small>Effectif annoncé : {{ delegationForm.controls.nombre.value }}</small>
+      </div>
+
+      <div class="invite-form-heading">
+        <div class="form-divider"><span>Autres membres</span></div>
+        <button
+          type="button"
+          class="text-button"
+          [disabled]="!canAddDelegationInvite()"
+          (click)="addDelegationInvite()"
+        >
+          {{ canAddDelegationInvite() ? '+ Ajouter une personne' : 'Effectif atteint' }}
+        </button>
+      </div>
+
+      <div formArrayName="invites" class="invite-form-list">
+        @for (invite of delegationInviteForms.controls; track $index; let index = $index) {
+          <section [formGroupName]="index">
+            <header>
+              <strong>Membre {{ index + 2 }}</strong>
+              <button type="button" aria-label="Retirer" (click)="removeDelegationInvite(index)">
+                ×
+              </button>
+            </header>
+            <div class="form-grid three">
+              <label class="required-label">Prénom<input formControlName="prenom" required /></label
+              ><label class="required-label">Nom<input formControlName="nom" required /></label
+              ><label class="required-label"
+                >Téléphone<input type="tel" formControlName="telephone" required /></label
+              ><label>Adresse<input formControlName="adresse" /></label
+              ><label class="wide-two">E-mail<input type="email" formControlName="email" /></label>
+            </div>
+          </section>
+        }
+      </div>
+
+      <footer class="reservation-create-actions">
+        <button class="ghost-button" type="button" (click)="showBookingForm()">Annuler</button>
+        <button
+          class="primary-button small"
+          type="submit"
+          [disabled]="delegationForm.invalid || saving()"
+        >
+          {{ saving() ? 'Création…' : 'Créer et continuer' }}
+        </button>
+      </footer>
+    </form>
+  </section>
+} @else {
+  <form
+    class="simple-booking-form reservation-create-form"
+    [formGroup]="bookingForm"
+    (ngSubmit)="saveBatch()"
+  >
+    <section class="booking-step">
+      <header class="booking-step-heading">
+        <span>1</span>
+        <div>
+          <strong>Séjour</strong>
+          <small>Choisissez le groupe, le lieu et les dates.</small>
+        </div>
+      </header>
+      <div class="booking-context">
+        <div class="booking-primary-row">
+          <label>
+            <span class="booking-field-label">Événement <b>*</b></span>
+            <select formControlName="eventId" required>
+              @for (event of events(); track event.id) {
+                <option [ngValue]="event.id">{{ event.libelle }}</option>
+              }
+            </select>
+          </label>
+          <label>
+            <span class="booking-field-label">Délégation <b>*</b></span>
+            <select formControlName="delegationId" required (change)="changeDelegation()">
+              @for (delegation of delegations(); track delegation.id) {
+                <option [ngValue]="delegation.id">
+                  {{ delegation.nom }} · {{ delegation.nombre }} annoncés
+                </option>
+              }
+            </select>
+          </label>
+        </div>
+
+        <div class="booking-period-row">
+          <label>
+            <span class="booking-field-label">Résidence <b>*</b></span>
+            <select formControlName="residenceId" required (change)="refreshAvailability()">
+              @for (residence of residences(); track residence.id) {
+                <option [ngValue]="residence.id">{{ residence.libelle }}</option>
+              }
+            </select>
+          </label>
+          <label>
+            <span class="booking-field-label">Période du séjour <b>*</b></span>
+            <span class="date-range-input">
+              <span aria-hidden="true">▣</span>
+              <input
+                #dateRangeInput
+                type="text"
+                required
+                readonly
+                placeholder="Sélectionner l’arrivée et le départ"
+                aria-label="Dates d’arrivée et de départ"
+              />
+            </span>
+          </label>
+          <button
+            class="availability-button"
+            type="button"
+            [disabled]="availabilityLoading()"
+            (click)="refreshAvailability()"
+          >
+            {{ availabilityLoading() ? 'Recherche…' : 'Actualiser les chambres' }}
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="booking-step">
+      <header class="booking-step-heading">
+        <span>2</span>
+        <div>
+          <strong>Encadrement</strong>
+          <small>Ces personnes seront affectées à tout le groupe.</small>
+        </div>
+      </header>
+      <div class="booking-team-fields">
+        <label
+          ><span class="booking-field-label">Accueillant <b>*</b></span
+          ><select formControlName="hostId" required>
+            <option [ngValue]="null" disabled>Sélectionner</option>
+            @for (host of hosts(); track host.id) {
+              <option [ngValue]="host.id">
+                {{ host.utilisateur.prenom }} {{ host.utilisateur.nom }}
+              </option>
+            }
+          </select></label
+        ><label
+          ><span class="booking-field-label">Responsable <b>*</b></span
+          ><select formControlName="managerId" required>
+            <option [ngValue]="null" disabled>Sélectionner</option>
+            @for (manager of managers(); track manager.id) {
+              <option [ngValue]="manager.id">{{ manager.prenom }} {{ manager.nom }}</option>
+            }
+          </select></label
+        >
+      </div>
+    </section>
+
+    <section class="booking-step booking-guests-step">
+      <header class="booking-step-heading booking-guests-heading">
+        <span>3</span>
+        <div>
+          <strong>Personnes et chambres</strong>
+          <small>
+            {{ selectedGuestsCount() }} personne{{ selectedGuestsCount() > 1 ? 's' : '' }} à
+            héberger
+          </small>
+        </div>
+        @if (bookingRows.length) {
+          <div class="guest-bulk-actions">
+            <button type="button" (click)="toggleAllGuests(true)">Tout sélectionner</button>
+            <button type="button" (click)="toggleAllGuests(false)">Tout retirer</button>
+          </div>
+        }
+      </header>
+
+      @if (!delegations().length) {
+        <div class="booking-empty-state">
+          <strong>Aucune délégation disponible</strong>
+          <p>Créez d’abord la délégation qui doit être hébergée.</p>
+          <button class="secondary-button compact" type="button" (click)="showDelegationForm()">
+            + Créer une délégation
+          </button>
+        </div>
+      } @else if (!bookingRows.length) {
+        <div class="booking-empty-state">
+          <strong>Aucune personne à réserver</strong>
+          <p>Les membres de cette délégation disposent déjà d’une réservation.</p>
+        </div>
+      } @else {
+        @if (availabilityChecked() && !rooms().length && !availabilityLoading()) {
+          <p class="form-warning">
+            <span>!</span>Aucune chambre disponible pour cette résidence et cette période.
+          </p>
+        }
+        <div formArrayName="rows" class="booking-rows">
+          @for (row of bookingRows.controls; track row.controls.guestId.value; let index = $index) {
+            <section [formGroupName]="index" [class.unselected]="!row.controls.selected.value">
+              <header>
+                <label
+                  class="guest-check"
+                  [attr.title]="
+                    row.controls.selected.value
+                      ? 'Retirer cette personne'
+                      : 'Ajouter cette personne'
+                  "
+                  ><input
+                    type="checkbox"
+                    formControlName="selected"
+                    [attr.aria-label]="
+                      'Sélectionner ' +
+                      guestById(row.controls.guestId.value)?.prenom +
+                      ' ' +
+                      guestById(row.controls.guestId.value)?.nom
+                    "
+                  /><span aria-hidden="true">✓</span></label
+                >
+                <div class="booking-avatar">
+                  {{ guestById(row.controls.guestId.value)?.prenom?.charAt(0)
+                  }}{{ guestById(row.controls.guestId.value)?.nom?.charAt(0) }}
+                </div>
+                <div>
+                  <strong
+                    >{{ guestById(row.controls.guestId.value)?.prenom }}
+                    {{ guestById(row.controls.guestId.value)?.nom }}</strong
+                  ><small>{{ guestById(row.controls.guestId.value)?.telephone }}</small>
+                </div>
+                @if (guestById(row.controls.guestId.value)?.estResponsable) {
+                  <i>Chef de délégation</i>
+                }
+              </header>
+              @if (row.controls.selected.value) {
+                <div class="booking-row-fields">
+                  <label
+                    ><span class="booking-field-label">Chambre <b>*</b></span
+                    ><select formControlName="roomId" required>
+                      <option [ngValue]="null">Sélectionner</option>
+                      @for (room of rooms(); track room.id) {
+                        <option
+                          [ngValue]="room.id"
+                          [disabled]="roomSelectedByAnother(room.id, index)"
+                        >
+                          {{ roomLabel(room)
+                          }}{{
+                            roomSelectedByAnother(room.id, index) ? ' · déjà sélectionnée' : ''
+                          }}
+                        </option>
+                      }
+                    </select></label
+                  ><label
+                    ><span class="booking-field-label">Présence</span
+                    ><select formControlName="presence">
+                      <option [ngValue]="null">À confirmer</option>
+                      <option [ngValue]="true">Présent</option>
+                      <option [ngValue]="false">Absent</option>
+                    </select></label
+                  >
+                </div>
+              }
+            </section>
+          }
+        </div>
+      }
+    </section>
+
+    <footer class="reservation-create-actions">
+      <a class="ghost-button" routerLink="/reservations">Annuler</a>
+      <button
+        class="primary-button small"
+        type="submit"
+        [disabled]="
+          bookingForm.invalid || selectedGuestsCount() === 0 || saving() || availabilityLoading()
+        "
+      >
+        {{ saving() ? 'Création…' : 'Créer les réservations' }}
+      </button>
+    </footer>
+  </form>
+}

@@ -1,0 +1,42 @@
+:host {
+  display: block;
+}
+
+.settings-stack {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.profile-card {
+  align-self: start;
+}
+
+.settings-card form {
+  margin-top: 22px;
+}
+
+.settings-card form label {
+  display: inline-block;
+  margin-bottom: 7px;
+  color: var(--muted);
+  font-size: var(--text-small);
+  font-weight: 750;
+}
+
+.settings-card .field {
+  width: 100%;
+}
+
+.field-help {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+@media (max-width: 480px) {
+  .settings-card .form-actions button {
+    white-space: normal;
+  }
+}

@@ -1,0 +1,633 @@
+<header class="page-heading reservations-heading">
+  <div>
+    <h1>Réservations</h1>
+  </div>
+  <div class="reservations-heading-actions">
+    <button class="secondary-button compact" type="button" (click)="openDelegation()">
+      + Délégation
+    </button>
+    <button
+      class="primary-button small"
+      type="button"
+      [disabled]="!delegations().length || !events().length || !residences().length"
+      routerLink="/reservations/nouvelle"
+    >
+      + Réservation
+    </button>
+  </div>
+</header>
+
+<section class="reservation-tools">
+  <button
+    class="filter-toggle"
+    type="button"
+    [attr.aria-expanded]="filtersOpen()"
+    aria-controls="reservation-filters"
+    (click)="filtersOpen.set(!filtersOpen())"
+  >
+    {{ filtersOpen() ? 'Fermer les filtres' : '☰ Filtres' }}
+  </button>
+  <span>{{ page()?.totalElements ?? 0 }} réservation(s)</span>
+  <div class="export-actions">
+    <button type="button" [disabled]="exporting()" (click)="exportReservations('xlsx')">
+      Excel
+    </button>
+    <button type="button" [disabled]="exporting()" (click)="exportReservations('pdf')">PDF</button>
+    <button type="button" [disabled]="exporting()" (click)="exportReservations('pdf', 'ar')">
+      PDF AR
+    </button>
+  </div>
+</section>
+
+@if (filtersOpen()) {
+  <section id="reservation-filters" class="reservation-toolbar">
+    <label
+      ><span>Année</span
+      ><select [value]="filters().year" (change)="setFilter('year', $event)">
+        <option value="-1">Toutes</option>
+        @for (year of years(); track year) {
+          <option [value]="year">{{ year }}</option>
+        }
+      </select></label
+    >
+    <label
+      ><span>Événement</span
+      ><select [value]="filters().event" (change)="setFilter('event', $event)">
+        <option value="-1">Tous</option>
+        @for (event of events(); track event.id) {
+          <option [value]="event.id">{{ event.libelle }}</option>
+        }
+      </select></label
+    >
+    <label
+      ><span>Résidence</span
+      ><select [value]="filters().residence" (change)="setFilter('residence', $event)">
+        <option value="-1">Toutes</option>
+        @for (residence of residences(); track residence.id) {
+          <option [value]="residence.id">{{ residence.libelle }}</option>
+        }
+      </select></label
+    >
+    <label
+      ><span>Présence</span
+      ><select [value]="filters().presence" (change)="setFilter('presence', $event)">
+        <option value="-1">Toutes</option>
+        <option value="1">Présents</option>
+        <option value="0">Absents</option>
+      </select></label
+    >
+    <button class="reset-filter" type="button" (click)="resetFilters()">Effacer</button>
+  </section>
+}
+
+@if (error() && !dialog()) {
+  <div class="alert error" role="alert"><span>!</span>{{ error() }}</div>
+}
+@if (success()) {
+  <div class="alert success" role="status"><span>✓</span>{{ success() }}</div>
+}
+
+<section class="booking-layout">
+  <aside class="booking-master">
+    <header>
+      <div>
+        <span class="eyebrow">Dossiers d’accueil</span>
+        <h2>Délegations</h2>
+      </div>
+      <span class="count-badge">{{ delegationBookings().length }}</span>
+    </header>
+    @if (loading()) {
+      <div class="reservation-skeleton">
+        @for (item of [1, 2, 3, 4]; track item) {
+          <span></span>
+        }
+      </div>
+    } @else if (delegationBookings().length) {
+      <div class="booking-list">
+        @for (booking of delegationBookings(); track booking.delegation.id) {
+          <button
+            type="button"
+            [class.active]="selectedDelegationId() === booking.delegation.id"
+            (click)="selectBooking(booking.delegation.id)"
+          >
+            <span>{{ booking.delegation.nom.charAt(0) }}</span>
+            <div>
+              <strong>{{ booking.delegation.nom }}</strong
+              ><small>{{ booking.reservations.length }} invité(s)</small>
+            </div>
+            <b>›</b>
+          </button>
+        }
+      </div>
+    } @else {
+      <div class="reservation-empty compact">
+        <span>RS</span>
+        <h2>Aucune délégation</h2>
+        <p>Aucun résultat.</p>
+      </div>
+    }
+  </aside>
+  <section class="booking-detail">
+    @if (selectedBooking(); as booking) {
+      <header class="booking-detail-head">
+        <div class="booking-monogram">{{ booking.delegation.nom.charAt(0) }}</div>
+        <div>
+          <h2>{{ booking.delegation.nom }}</h2>
+        </div>
+        <div class="booking-period">
+          <span>Dates</span><strong>{{ bookingPeriod(booking.reservations).from }}</strong
+          ><small>au {{ bookingPeriod(booking.reservations).to }}</small>
+        </div>
+      </header>
+      @if (booking.reservations[0]; as reference) {
+        <div class="booking-team-summary">
+          <div>
+            <span>Accueillant</span>
+            <strong>
+              {{
+                reference.accueillant
+                  ? reference.accueillant.utilisateur.prenom +
+                    ' ' +
+                    reference.accueillant.utilisateur.nom
+                  : 'Non affecté'
+              }}
+            </strong>
+          </div>
+          <div>
+            <span>Responsable</span>
+            <strong>
+              {{
+                reference.responsable
+                  ? reference.responsable.prenom + ' ' + reference.responsable.nom
+                  : 'Non affecté'
+              }}
+            </strong>
+          </div>
+        </div>
+      }
+      <div class="booking-guests-heading">
+        <div>
+          <span class="eyebrow">Détails du dossier</span>
+          <h3>Invités</h3>
+        </div>
+        <div class="booking-detail-links">
+          <button
+            type="button"
+            [disabled]="unreservedGuestCount(booking) === 0"
+            (click)="openBatchForBooking(booking)"
+          >
+            {{
+              unreservedGuestCount(booking)
+                ? '+ Ajouter (' + unreservedGuestCount(booking) + ')'
+                : 'Groupe complet'
+            }}</button
+          ><a routerLink="/delegations" [queryParams]="{ delegation: booking.delegation.id }"
+            >Voir le groupe</a
+          >
+        </div>
+      </div>
+      <div class="booking-guest-list">
+        @for (reservation of booking.reservations; track reservation.id) {
+          <details class="booking-guest" name="delegation-guests">
+            <summary>
+              <div class="reservation-person">
+                <span
+                  >{{ reservation.invite.prenom.charAt(0)
+                  }}{{ reservation.invite.nom.charAt(0) }}</span
+                >
+                <div>
+                  <strong>{{ reservation.invite.prenom }} {{ reservation.invite.nom }}</strong>
+                </div>
+              </div>
+            </summary>
+            <div class="booking-guest-content">
+              <dl>
+                <div>
+                  <dt>Séjour</dt>
+                  <dd>
+                    {{ reservation.dateEntree.slice(0, 10) }} →
+                    {{ reservation.dateSortie.slice(0, 10) }}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Chambre</dt>
+                  <dd>
+                    {{ reservation.chambre.pavillon.libelle }} · Ch.
+                    {{ reservation.chambre.numero }}
+                    <small>{{ reservation.chambre.reference }}</small>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Événement</dt>
+                  <dd>
+                    <span class="event-pill">{{ reservation.evenement.libelle }}</span>
+                  </dd>
+                </div>
+                <div class="booking-guest-controls">
+                  <dt>Présence</dt>
+                  <dd>
+                    <span
+                      class="presence-pill"
+                      [class.present]="reservation.presence === true"
+                      [class.absent]="reservation.presence === false"
+                      ><i></i
+                      >{{
+                        reservation.presence === true
+                          ? 'Présent'
+                          : reservation.presence === false
+                            ? 'Absent'
+                            : 'À confirmer'
+                      }}</span
+                    >
+                    <span class="reservation-actions">
+                      <button type="button" aria-label="Modifier" (click)="openEdit(reservation)">
+                        ✎</button
+                      ><button
+                        type="button"
+                        aria-label="Supprimer"
+                        (click)="deleteReservation(reservation)"
+                      >
+                        ×
+                      </button>
+                    </span>
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </details>
+        }
+      </div>
+    } @else if (!loading()) {
+      <div class="reservation-empty">
+        <span>RS</span>
+        <h2>Choisissez un groupe</h2>
+      </div>
+    }
+  </section>
+</section>
+
+@if (dialog()) {
+  <div class="dialog-backdrop" (click)="closeDialog()">
+    <section
+      class="entity-dialog reservation-dialog"
+      role="dialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()"
+    >
+      <header>
+        <div>
+          <span class="eyebrow">Gestion des séjours</span>
+          <h2>
+            {{
+              dialog() === 'delegation'
+                ? 'Nouvelle délégation'
+                : dialog() === 'batch'
+                  ? 'Nouvelle réservation groupée'
+                  : 'Modifier la réservation'
+            }}
+          </h2>
+        </div>
+        <button type="button" aria-label="Fermer" (click)="closeDialog()">×</button>
+      </header>
+      @if (error()) {
+        <div class="alert error" role="alert"><span>!</span>{{ error() }}</div>
+      }
+      @if (dialog() === 'delegation') {
+        <form [formGroup]="delegationForm" (ngSubmit)="saveDelegation()">
+          <div class="form-grid">
+            <label class="required-label"
+              >Nom de la délégation<input
+                formControlName="nom"
+                required
+                placeholder="Ex. Délégation de Dakar" /></label
+            ><label class="required-label"
+              >Effectif annoncé<input
+                type="number"
+                min="1"
+                max="50"
+                formControlName="nombre"
+                required
+            /></label>
+          </div>
+
+          <div formGroupName="chef">
+            <div class="form-divider"><span>Chef de délégation</span></div>
+            <div class="form-grid three">
+              <label class="required-label">Prénom<input formControlName="prenom" required /></label
+              ><label class="required-label">Nom<input formControlName="nom" required /></label
+              ><label class="required-label"
+                >Téléphone<input formControlName="telephone" required /></label
+              ><label>Adresse<input formControlName="adresse" /></label
+              ><label class="wide-two">E-mail<input type="email" formControlName="email" /></label>
+            </div>
+          </div>
+
+          <p class="delegation-capacity-note">
+            {{ delegationInviteForms.length + 1 }} /
+            {{ delegationForm.controls.nombre.value }} personne{{
+              delegationForm.controls.nombre.value > 1 ? 's' : ''
+            }}
+          </p>
+
+          <div class="invite-form-heading">
+            <div class="form-divider"><span>Invités</span></div>
+            <button
+              type="button"
+              class="text-button"
+              [disabled]="!canAddDelegationInvite()"
+              (click)="addDelegationInvite()"
+            >
+              {{ canAddDelegationInvite() ? '+ Ajouter' : 'Effectif atteint' }}
+            </button>
+          </div>
+
+          <div formArrayName="invites" class="invite-form-list">
+            @for (invite of delegationInviteForms.controls; track $index; let index = $index) {
+              <section [formGroupName]="index">
+                <header>
+                  <strong>Invité {{ index + 1 }}</strong>
+                  <button
+                    type="button"
+                    aria-label="Retirer"
+                    (click)="removeDelegationInvite(index)"
+                  >
+                    ×
+                  </button>
+                </header>
+                <div class="form-grid three">
+                  <label class="required-label"
+                    >Prénom<input formControlName="prenom" required /></label
+                  ><label class="required-label">Nom<input formControlName="nom" required /></label
+                  ><label class="required-label"
+                    >Téléphone<input formControlName="telephone" required /></label
+                  ><label>Adresse<input formControlName="adresse" /></label
+                  ><label class="wide-two"
+                    >E-mail<input type="email" formControlName="email"
+                  /></label>
+                </div>
+              </section>
+            }
+          </div>
+
+          <footer>
+            <button class="ghost-button" type="button" (click)="closeDialog()">Annuler</button>
+            <button
+              class="primary-button small"
+              type="submit"
+              [disabled]="delegationForm.invalid || saving()"
+            >
+              {{ saving() ? 'Création…' : 'Créer et réserver' }}
+            </button>
+          </footer>
+        </form>
+      } @else if (dialog() === 'batch') {
+        <form class="simple-booking-form" [formGroup]="bookingForm" (ngSubmit)="saveBatch()">
+          <section class="booking-step">
+            <header class="booking-step-heading">
+              <span>1</span>
+              <div>
+                <strong>Séjour</strong>
+                <small>Choisissez le groupe, le lieu et les dates.</small>
+              </div>
+            </header>
+            <div class="booking-context">
+              <label class="required-label"
+                >Événement<select formControlName="eventId" required>
+                  @for (event of events(); track event.id) {
+                    <option [ngValue]="event.id">{{ event.libelle }}</option>
+                  }
+                </select></label
+              ><label class="required-label"
+                >Délégation<select
+                  formControlName="delegationId"
+                  required
+                  (change)="populateGuests()"
+                >
+                  @for (delegation of delegations(); track delegation.id) {
+                    <option [ngValue]="delegation.id">
+                      {{ delegation.nom }} · {{ delegation.nombre }} annoncés
+                    </option>
+                  }
+                </select></label
+              ><label class="required-label booking-residence-field"
+                >Résidence<select
+                  formControlName="residenceId"
+                  required
+                  (change)="refreshAvailability()"
+                >
+                  @for (residence of residences(); track residence.id) {
+                    <option [ngValue]="residence.id">{{ residence.libelle }}</option>
+                  }
+                </select></label
+              ><label class="required-label"
+                >Arrivée<input
+                  type="date"
+                  formControlName="entree"
+                  required
+                  (change)="refreshAvailability()" /></label
+              ><label class="required-label"
+                >Départ<input
+                  type="date"
+                  formControlName="sortie"
+                  required
+                  (change)="refreshAvailability()"
+              /></label>
+            </div>
+            <button
+              class="availability-button"
+              type="button"
+              [disabled]="availabilityLoading()"
+              (click)="refreshAvailability()"
+            >
+              {{ availabilityLoading() ? 'Recherche des chambres…' : 'Actualiser les chambres' }}
+            </button>
+          </section>
+
+          <section class="booking-step">
+            <header class="booking-step-heading">
+              <span>2</span>
+              <div>
+                <strong>Encadrement</strong>
+                <small>Ces personnes seront affectées à tout le groupe.</small>
+              </div>
+            </header>
+            <div class="booking-team-fields">
+              <label class="required-label"
+                >Accueillant<select formControlName="hostId" required>
+                  <option [ngValue]="null" disabled>Sélectionner</option>
+                  @for (host of hosts(); track host.id) {
+                    <option [ngValue]="host.id">
+                      {{ host.utilisateur.prenom }} {{ host.utilisateur.nom }}
+                    </option>
+                  }
+                </select></label
+              ><label class="required-label"
+                >Responsable<select formControlName="managerId" required>
+                  <option [ngValue]="null" disabled>Sélectionner</option>
+                  @for (manager of managers(); track manager.id) {
+                    <option [ngValue]="manager.id">{{ manager.prenom }} {{ manager.nom }}</option>
+                  }
+                </select></label
+              >
+            </div>
+          </section>
+
+          <section class="booking-step booking-guests-step">
+            <header class="booking-step-heading booking-guests-heading">
+              <span>3</span>
+              <div>
+                <strong>Personnes et chambres</strong>
+                <small>
+                  {{ selectedGuestsCount() }} personne{{ selectedGuestsCount() > 1 ? 's' : '' }}
+                  à héberger
+                </small>
+              </div>
+              <div class="guest-bulk-actions">
+                <button type="button" (click)="toggleAllGuests(true)">Tout sélectionner</button>
+                <button type="button" (click)="toggleAllGuests(false)">Tout retirer</button>
+              </div>
+            </header>
+            @if (availabilityChecked() && !rooms().length && !availabilityLoading()) {
+              <p class="form-warning">
+                <span>!</span>Aucune chambre disponible pour cette résidence et cette période.
+              </p>
+            }
+            <div formArrayName="rows" class="booking-rows">
+              @for (
+                row of bookingRows.controls;
+                track row.controls.guestId.value;
+                let index = $index
+              ) {
+                <section [formGroupName]="index" [class.unselected]="!row.controls.selected.value">
+                  <header>
+                    <label class="guest-check"
+                      ><input type="checkbox" formControlName="selected" /><span>✓</span></label
+                    >
+                    <div class="booking-avatar">
+                      {{ guestById(row.controls.guestId.value)?.prenom?.charAt(0)
+                      }}{{ guestById(row.controls.guestId.value)?.nom?.charAt(0) }}
+                    </div>
+                    <div>
+                      <strong
+                        >{{ guestById(row.controls.guestId.value)?.prenom }}
+                        {{ guestById(row.controls.guestId.value)?.nom }}</strong
+                      ><small>{{ guestById(row.controls.guestId.value)?.telephone }}</small>
+                    </div>
+                    @if (guestById(row.controls.guestId.value)?.estResponsable) {
+                      <i>Chef de délégation</i>
+                    }
+                  </header>
+                  @if (row.controls.selected.value) {
+                    <div class="booking-row-fields">
+                      <label class="required-label"
+                        >Chambre<select formControlName="roomId" required>
+                          <option [ngValue]="null">Sélectionner</option>
+                          @for (room of rooms(); track room.id) {
+                            <option
+                              [ngValue]="room.id"
+                              [disabled]="roomSelectedByAnother(room.id, index)"
+                            >
+                              {{ roomLabel(room)
+                              }}{{
+                                roomSelectedByAnother(room.id, index) ? ' · déjà sélectionnée' : ''
+                              }}
+                            </option>
+                          }
+                        </select></label
+                      ><label
+                        >Présence<select formControlName="presence">
+                          <option [ngValue]="null">À confirmer</option>
+                          <option [ngValue]="true">Présent</option>
+                          <option [ngValue]="false">Absent</option>
+                        </select></label
+                      >
+                    </div>
+                  }
+                </section>
+              }
+            </div>
+          </section>
+          <footer>
+            <button class="ghost-button" type="button" (click)="closeDialog()">Annuler</button
+            ><button
+              class="primary-button small"
+              type="submit"
+              [disabled]="
+                bookingForm.invalid ||
+                selectedGuestsCount() === 0 ||
+                saving() ||
+                availabilityLoading()
+              "
+            >
+              {{ saving() ? 'Création…' : 'Créer les réservations' }}
+            </button>
+          </footer>
+        </form>
+      } @else {
+        <form [formGroup]="editForm" (ngSubmit)="saveEdit()">
+          @if (editing(); as reservation) {
+            <div class="reservation-edit-guest">
+              <span
+                >{{ reservation.invite.prenom.charAt(0)
+                }}{{ reservation.invite.nom.charAt(0) }}</span
+              >
+              <div>
+                <small>Invité · {{ reservation.invite.delegation.nom }}</small
+                ><strong>{{ reservation.invite.prenom }} {{ reservation.invite.nom }}</strong>
+                <p>{{ reservation.evenement.libelle }}</p>
+              </div>
+            </div>
+          }
+          <div class="form-grid">
+            <label class="required-label"
+              >Arrivée<input type="date" formControlName="entree" required /></label
+            ><label class="required-label"
+              >Départ<input
+                type="date"
+                formControlName="sortie"
+                required
+                (change)="refreshEditAvailability()" /></label
+            ><label class="full required-label"
+              >Chambre<select formControlName="roomId" required>
+                @for (room of rooms(); track room.id) {
+                  <option [ngValue]="room.id">{{ roomLabel(room) }}</option>
+                }
+              </select></label
+            ><label class="required-label"
+              >Accueillant<select formControlName="hostId" required>
+                <option [ngValue]="null" disabled>Sélectionner</option>
+                @for (host of hosts(); track host.id) {
+                  <option [ngValue]="host.id">
+                    {{ host.utilisateur.prenom }} {{ host.utilisateur.nom }}
+                  </option>
+                }
+              </select></label
+            ><label class="required-label"
+              >Responsable<select formControlName="managerId" required>
+                <option [ngValue]="null" disabled>Sélectionner</option>
+                @for (manager of managers(); track manager.id) {
+                  <option [ngValue]="manager.id">{{ manager.prenom }} {{ manager.nom }}</option>
+                }
+              </select></label
+            ><label class="required-label"
+              >Présence<select formControlName="presence" required>
+                <option [ngValue]="true">Présent</option>
+                <option [ngValue]="false">Absent</option>
+              </select></label
+            >
+          </div>
+          <footer>
+            <button class="ghost-button" type="button" (click)="closeDialog()">Annuler</button
+            ><button
+              class="primary-button small"
+              type="submit"
+              [disabled]="editForm.invalid || saving() || availabilityLoading()"
+            >
+              Enregistrer
+            </button>
+          </footer>
+        </form>
+      }
+    </section>
+  </div>
+}

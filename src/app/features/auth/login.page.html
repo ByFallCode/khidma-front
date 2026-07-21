@@ -1,0 +1,92 @@
+<main class="login-page">
+  <section class="login-story">
+    <div class="story-glow"></div>
+    <div class="story-brand">
+      <span class="story-mark"
+        ><img src="/logo-moukhadimatoul-khidma.webp" alt="Logo Moukhadimatoul Khidma" /></span
+      ><strong>Moukhadimatoul Khidma</strong>
+    </div>
+    <div class="story-copy">
+      <span class="eyebrow light">Au service de l’accueil</span>
+      <h1>Organiser avec précision.<br /><em>Accueillir avec cœur.</em></h1>
+      <p>
+        Une plateforme unique pour coordonner les résidences, les équipes et chaque invité du Grand
+        Magal.
+      </p>
+    </div>
+    <div class="story-footer">
+      <span><i></i> Espace sécurisé</span>
+      <span>Touba · Sénégal</span>
+    </div>
+  </section>
+
+  <section class="login-panel">
+    <div class="login-form-wrap">
+      <div class="mobile-brand">
+        <span><img src="/logo-moukhadimatoul-khidma.webp" alt="Logo Moukhadimatoul Khidma" /></span>
+        Moukhadimatoul Khidma
+      </div>
+      <span class="eyebrow">Bienvenue</span>
+      <h2>Accédez à votre espace</h2>
+      <p class="intro">Renseignez vos identifiants pour rejoindre le centre des opérations.</p>
+
+      @if (error()) {
+        <div class="alert error" role="alert"><span>!</span>{{ error() }}</div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <label class="required-label" for="username">Identifiant</label>
+        <div
+          class="field"
+          [class.invalid]="form.controls.username.touched && form.controls.username.invalid"
+        >
+          <span class="field-icon">@</span>
+          <input
+            id="username"
+            formControlName="username"
+            required
+            autocomplete="username"
+            inputmode="tel"
+            placeholder="Votre numéro de téléphone"
+          />
+        </div>
+        @if (form.controls.username.touched && form.controls.username.invalid) {
+          <small class="field-error">L’identifiant est requis.</small>
+        }
+
+        <div class="label-row">
+          <label class="required-label" for="password">Mot de passe</label><span>Confidentiel</span>
+        </div>
+        <div
+          class="field"
+          [class.invalid]="form.controls.password.touched && form.controls.password.invalid"
+        >
+          <span class="field-icon">◆</span>
+          <input
+            id="password"
+            formControlName="password"
+            required
+            autocomplete="current-password"
+            [type]="passwordVisible() ? 'text' : 'password'"
+            placeholder="Votre mot de passe"
+          />
+          <button type="button" class="reveal" (click)="passwordVisible.set(!passwordVisible())">
+            {{ passwordVisible() ? 'Masquer' : 'Afficher' }}
+          </button>
+        </div>
+        @if (form.controls.password.touched && form.controls.password.invalid) {
+          <small class="field-error">Le mot de passe est requis.</small>
+        }
+
+        <button class="primary-button" type="submit" [disabled]="form.invalid || loading()">
+          @if (loading()) {
+            <span class="spinner"></span> Connexion…
+          } @else {
+            Se connecter <span>→</span>
+          }
+        </button>
+      </form>
+      <p class="support">Un problème d’accès ? <strong>Contactez votre administrateur.</strong></p>
+    </div>
+  </section>
+</main>

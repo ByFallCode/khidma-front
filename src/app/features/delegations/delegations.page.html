@@ -1,0 +1,336 @@
+<header class="page-heading delegation-heading">
+  <div>
+    <h1>Délégations</h1>
+  </div>
+  <button class="primary-button small" type="button" (click)="openDelegation()">
+    + Ajouter un groupe
+  </button>
+</header>
+
+@if (error() && !dialog()) {
+  <div class="alert error" role="alert"><span>!</span>{{ error() }}</div>
+}
+@if (success()) {
+  <div class="alert success" role="status"><span>✓</span>{{ success() }}</div>
+}
+
+<div class="delegation-layout">
+  <section class="delegation-master">
+    <header>
+      <div>
+        <span class="eyebrow">Groupes attendus</span>
+        <h2>Répertoire</h2>
+      </div>
+      <span class="count-badge">{{ page()?.totalElements ?? 0 }}</span>
+    </header>
+    @if (loading()) {
+      <div class="delegation-skeleton">
+        @for (item of [1, 2, 3, 4]; track item) {
+          <span></span>
+        }
+      </div>
+    } @else if (page()?.content?.length) {
+      <div class="delegation-items">
+        @for (item of page()?.content; track item.id) {
+          <button
+            type="button"
+            [class.active]="selectedDelegationId() === item.id"
+            (click)="selectDelegation(item)"
+          >
+            <span class="delegation-monogram">{{ item.nom.charAt(0) }}</span
+            ><span
+              ><strong>{{ item.nom }}</strong
+              ><small
+                >{{ item.invites.length + (item.chef ? 1 : 0) }} /
+                {{ item.nombre }} personnes</small
+              ></span
+            ><b>›</b>
+          </button>
+        }
+      </div>
+      @if ((page()?.totalPages ?? 0) > 1) {
+        <nav class="pagination delegation-pagination">
+          <button type="button" [disabled]="page()?.first" (click)="previousPage()">←</button
+          ><span>{{ (page()?.number ?? 0) + 1 }} / {{ page()?.totalPages }}</span
+          ><button type="button" [disabled]="page()?.last" (click)="nextPage()">→</button>
+        </nav>
+      }
+    } @else {
+      <div class="delegation-empty compact">
+        <span>DG</span><strong>Aucune délégation</strong
+        ><small>Commencez par enregistrer un groupe.</small>
+      </div>
+    }
+  </section>
+
+  <section class="delegation-detail">
+    @if (selectedDelegation(); as delegation) {
+      <header class="delegation-detail-head">
+        <div class="detail-monogram">{{ delegation.nom.charAt(0) }}</div>
+        <div>
+          <h2>{{ delegation.nom }}</h2>
+        </div>
+        <div class="detail-actions">
+          <button type="button" (click)="openDelegation(delegation)">✎ Modifier</button
+          ><button class="danger" type="button" (click)="deleteDelegation(delegation)">×</button>
+        </div>
+      </header>
+      @if (delegation.chef; as leader) {
+        <article class="leader-card">
+          <div class="guest-avatar leader">{{ guestInitials(leader) }}</div>
+          <div>
+            <span>Chef de délégation</span><strong>{{ leader.prenom }} {{ leader.nom }}</strong
+            ><small
+              >{{ leader.telephone }}
+              @if (leader.email) {
+                · {{ leader.email }}
+              }
+            </small>
+          </div>
+          @if (leader.adresse) {
+            <p>{{ leader.adresse }}</p>
+          }
+          <button
+            class="guest-edit"
+            type="button"
+            aria-label="Modifier le chef de délégation"
+            title="Modifier les informations"
+            (click)="openGuest(leader)"
+          >
+            ✎ Modifier
+          </button>
+        </article>
+      }
+      <div class="guest-heading">
+        <div>
+          <span class="eyebrow">Membres enregistrés</span>
+          <h3>Membres</h3>
+          <small
+            >{{ registeredCount(delegation) }} / {{ delegation.nombre }} personnes ·
+            {{ remainingPlaces() }} place{{ remainingPlaces() > 1 ? 's' : '' }} restante{{
+              remainingPlaces() > 1 ? 's' : ''
+            }}</small
+          >
+        </div>
+        <button
+          class="secondary-button compact"
+          type="button"
+          [disabled]="remainingPlaces() === 0"
+          (click)="openGuest()"
+        >
+          {{ remainingPlaces() === 0 ? 'Groupe complet' : '+ Ajouter' }}
+        </button>
+      </div>
+      @if (delegation.invites.length) {
+        <div class="guest-grid">
+          @for (guest of delegation.invites; track guest.id) {
+            <article>
+              <div class="guest-avatar">{{ guestInitials(guest) }}</div>
+              <div class="guest-identity">
+                <strong>{{ guest.prenom }} {{ guest.nom }}</strong>
+                <a [href]="'tel:' + guest.telephone">{{ guest.telephone }}</a>
+                @if (guest.email || guest.adresse) {
+                  <small>
+                    {{ guest.adresse || '' }}
+                    @if (guest.adresse && guest.email) {
+                      ·
+                    }
+                    {{ guest.email || '' }}
+                  </small>
+                }
+              </div>
+              <div class="guest-actions">
+                <button
+                  class="guest-edit"
+                  type="button"
+                  aria-label="Modifier l’invité"
+                  title="Modifier les informations"
+                  (click)="openGuest(guest)"
+                >
+                  ✎
+                </button>
+                <button
+                  class="guest-delete"
+                  type="button"
+                  aria-label="Supprimer l’invité"
+                  title="Supprimer si aucune réservation n’est affectée"
+                  (click)="deleteGuest(guest)"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 6h18"></path>
+                    <path d="M8 6V4h8v2"></path>
+                    <path d="M19 6l-1 14H6L5 6"></path>
+                    <path d="M10 11v5M14 11v5"></path>
+                  </svg>
+                </button>
+              </div>
+            </article>
+          }
+        </div>
+      } @else {
+        <div class="guest-empty">Aucun autre membre.</div>
+      }
+    } @else if (!loading()) {
+      <div class="delegation-empty">
+        <span>DG</span>
+        <h2>Aucun groupe</h2>
+        <button class="primary-button small" type="button" (click)="openDelegation()">
+          Ajouter un groupe
+        </button>
+      </div>
+    }
+  </section>
+</div>
+
+@if (dialog()) {
+  <div class="dialog-backdrop" (click)="closeDialog()">
+    <section
+      class="entity-dialog delegation-dialog"
+      role="dialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()"
+    >
+      <header>
+        <div>
+          <span class="eyebrow">Délégations</span>
+          <h2>
+            {{
+              dialog() === 'delegation'
+                ? editingDelegation()
+                  ? 'Modifier la délégation'
+                  : 'Nouvelle délégation'
+                : editingGuest()
+                  ? editingGuest()?.estResponsable
+                    ? 'Modifier le chef de délégation'
+                    : 'Modifier le membre'
+                  : 'Ajouter un invité'
+            }}
+          </h2>
+        </div>
+        <button type="button" aria-label="Fermer" (click)="closeDialog()">×</button>
+      </header>
+      @if (error()) {
+        <div class="alert error" role="alert"><span>!</span>{{ error() }}</div>
+      }
+      @if (dialog() === 'delegation') {
+        <form [formGroup]="delegationForm" (ngSubmit)="saveDelegation()">
+          <div class="form-grid">
+            <label class="required-label"
+              >Nom de la délégation<input
+                formControlName="nom"
+                required
+                placeholder="Ex. Délégation de Dakar" /></label
+            ><label class="required-label"
+              >Effectif annoncé<input
+                type="number"
+                [min]="minimumDelegationSize()"
+                max="50"
+                formControlName="nombre"
+                required
+            /></label>
+          </div>
+          @if (!editingDelegation()) {
+            <div formGroupName="chef">
+              <div class="form-divider"><span>Chef de délégation</span></div>
+              <div class="form-grid three">
+                <label class="required-label"
+                  >Prénom<input formControlName="prenom" required /></label
+                ><label class="required-label">Nom<input formControlName="nom" required /></label
+                ><label class="required-label"
+                  >Téléphone<input formControlName="telephone" required /></label
+                ><label>Adresse<input formControlName="adresse" /></label
+                ><label class="wide-two"
+                  >E-mail<input type="email" formControlName="email"
+                /></label>
+              </div>
+            </div>
+            <p class="delegation-capacity-note">
+              Le chef compte dans l’effectif : {{ inviteForms.length + 1 }} /
+              {{ delegationForm.controls.nombre.value }} personne{{
+                delegationForm.controls.nombre.value > 1 ? 's' : ''
+              }}
+              préparée{{ inviteForms.length > 0 ? 's' : '' }}.
+            </p>
+            <div class="invite-form-heading">
+              <div class="form-divider"><span>Premiers invités</span></div>
+              <button
+                type="button"
+                class="text-button"
+                [disabled]="!canAddInitialGuest()"
+                (click)="addInvite()"
+              >
+                {{ canAddInitialGuest() ? '+ Ajouter une ligne' : 'Effectif atteint' }}
+              </button>
+            </div>
+            <div formArrayName="invites" class="invite-form-list">
+              @for (invite of inviteForms.controls; track $index; let index = $index) {
+                <section [formGroupName]="index">
+                  <header>
+                    <strong>Invité {{ index + 1 }}</strong
+                    ><button type="button" aria-label="Retirer" (click)="removeInvite(index)">
+                      ×
+                    </button>
+                  </header>
+                  <div class="form-grid three">
+                    <label class="required-label"
+                      >Prénom<input formControlName="prenom" required /></label
+                    ><label class="required-label"
+                      >Nom<input formControlName="nom" required /></label
+                    ><label class="required-label"
+                      >Téléphone<input formControlName="telephone" required /></label
+                    ><label>Adresse<input formControlName="adresse" /></label
+                    ><label class="wide-two"
+                      >E-mail<input type="email" formControlName="email"
+                    /></label>
+                  </div>
+                </section>
+              }
+            </div>
+          } @else {
+            <p class="form-warning delegation-update-warning">
+              <span>i</span>Cette modification porte uniquement sur le nom et l’effectif. L’effectif
+              ne peut pas devenir inférieur au nombre de personnes déjà enregistrées.
+            </p>
+          }
+          <footer>
+            <button class="ghost-button" type="button" (click)="closeDialog()">Annuler</button
+            ><button
+              class="primary-button small"
+              type="submit"
+              [disabled]="delegationForm.invalid || saving()"
+            >
+              {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+            </button>
+          </footer>
+        </form>
+      } @else if (dialog() === 'guest') {
+        <form [formGroup]="guestForm" (ngSubmit)="saveGuest()">
+          <div class="context-card">
+            <span>{{ selectedDelegation()?.nom?.charAt(0) }}</span>
+            <div>
+              <small>Délégation</small><strong>{{ selectedDelegation()?.nom }}</strong>
+            </div>
+          </div>
+          <div class="form-grid">
+            <label class="required-label">Prénom<input formControlName="prenom" required /></label
+            ><label class="required-label">Nom<input formControlName="nom" required /></label
+            ><label class="required-label"
+              >Téléphone<input formControlName="telephone" required /></label
+            ><label>Adresse<input formControlName="adresse" /></label
+            ><label class="full">E-mail<input type="email" formControlName="email" /></label>
+          </div>
+          <footer>
+            <button class="ghost-button" type="button" (click)="closeDialog()">Annuler</button
+            ><button
+              class="primary-button small"
+              type="submit"
+              [disabled]="guestForm.invalid || saving()"
+            >
+              {{ editingGuest() ? 'Enregistrer les modifications' : 'Ajouter l’invité' }}
+            </button>
+          </footer>
+        </form>
+      }
+    </section>
+  </div>
+}

@@ -1,0 +1,117 @@
+<header class="page-heading events-heading">
+  <h1>Événements</h1>
+  <button class="primary-button small" type="button" (click)="openEvent()">+ Ajouter</button>
+</header>
+
+@if (error() && !dialogOpen()) {
+  <div class="alert error" role="alert"><span>!</span>{{ error() }}</div>
+}
+@if (success()) {
+  <div class="alert success" role="status"><span>✓</span>{{ success() }}</div>
+}
+
+@if (loading()) {
+  <div class="events-grid">
+    @for (_ of [1, 2, 3]; track $index) {
+      <article class="event-card skeleton"></article>
+    }
+  </div>
+} @else if (events().length) {
+  <div class="events-grid">
+    @for (event of events(); track event.id) {
+      <article class="event-card">
+        <div class="event-date">
+          <strong>{{ event.dateDebut ? event.dateDebut.slice(8, 10) : '—' }}</strong>
+          <span>{{ event.dateDebut ? event.dateDebut.slice(5, 7) : 'Date' }}</span>
+        </div>
+        <div class="event-info">
+          <h2>{{ event.libelle }}</h2>
+          <div class="event-period">
+            <span>
+              <b>Début</b>
+              <time [attr.datetime]="event.dateDebut">{{ formatDate(event.dateDebut) }}</time>
+            </span>
+            <span aria-hidden="true">→</span>
+            <span>
+              <b>Fin</b>
+              <time [attr.datetime]="event.dateFin">{{ formatDate(event.dateFin) }}</time>
+            </span>
+          </div>
+        </div>
+        <div class="event-actions">
+          <button type="button" aria-label="Modifier" title="Modifier" (click)="openEvent(event)">
+            ✎
+          </button>
+          <button
+            type="button"
+            aria-label="Dupliquer"
+            title="Dupliquer"
+            (click)="duplicateEvent(event)"
+          >
+            ⧉
+          </button>
+          <button
+            type="button"
+            aria-label="Supprimer"
+            title="Supprimer"
+            (click)="deleteEvent(event)"
+          >
+            ×
+          </button>
+        </div>
+      </article>
+    }
+  </div>
+} @else {
+  <section class="events-empty">
+    <span>🗓️</span>
+    <h2>Aucun événement</h2>
+    <button class="primary-button small" type="button" (click)="openEvent()">Ajouter</button>
+  </section>
+}
+
+@if (dialogOpen()) {
+  <div class="dialog-backdrop" (click)="closeDialog()">
+    <section
+      class="entity-dialog event-dialog"
+      role="dialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()"
+    >
+      <header>
+        <h2>
+          {{
+            editing()
+              ? 'Modifier l’événement'
+              : duplicating()
+                ? 'Dupliquer l’événement'
+                : 'Nouvel événement'
+          }}
+        </h2>
+        <button type="button" aria-label="Fermer" (click)="closeDialog()">×</button>
+      </header>
+      @if (error()) {
+        <div class="alert error" role="alert"><span>!</span>{{ error() }}</div>
+      }
+      @if (duplicating()) {
+        <p class="duplicate-notice">
+          Modifiez le libellé et les dates ci-dessous. Un nouvel événement sera créé sans modifier
+          l’original.
+        </p>
+      }
+      <form [formGroup]="form" (ngSubmit)="saveEvent()">
+        <div class="form-grid">
+          <label class="full required-label">Nom<input formControlName="libelle" required /></label>
+          <label>Début<input type="date" formControlName="dateDebut" /></label>
+          <label>Fin<input type="date" formControlName="dateFin" /></label>
+        </div>
+        <footer>
+          <button class="ghost-button" type="button" (click)="closeDialog()">Annuler</button>
+          <button class="primary-button small" type="submit" [disabled]="form.invalid || saving()">
+            {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}

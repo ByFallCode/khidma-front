@@ -1,0 +1,335 @@
+<header class="page-heading reception-heading">
+  <div>
+    <h1>Accueillants & responsables</h1>
+  </div>
+  <button
+    class="primary-button small"
+    type="button"
+    [disabled]="!residences().length"
+    (click)="view() === 'hosts' ? openHost() : openManager()"
+  >
+    + {{ view() === 'hosts' ? 'Nouvel accueillant' : 'Nouveau responsable' }}
+  </button>
+</header>
+
+<section class="reception-overview">
+  <article>
+    <span>AC</span>
+    <div>
+      <strong>{{ hostsPage()?.totalElements ?? 0 }}</strong
+      ><small>Accueillants</small>
+    </div>
+  </article>
+  <article>
+    <span>RC</span>
+    <div>
+      <strong>{{ managersPage()?.totalElements ?? 0 }}</strong
+      ><small>Responsables de chambre</small>
+    </div>
+  </article>
+  <article class="coverage">
+    <span>⌂</span>
+    <div>
+      <strong>{{ residences().length }}</strong
+      ><small>Résidences disponibles</small>
+    </div>
+  </article>
+</section>
+
+<div class="reception-toolbar">
+  <div class="reception-tabs" role="tablist" aria-label="Types d’équipe">
+    <button type="button" [class.active]="view() === 'hosts'" (click)="switchView('hosts')">
+      Accueillants</button
+    ><button type="button" [class.active]="view() === 'managers'" (click)="switchView('managers')">
+      Responsables
+    </button>
+  </div>
+  <form class="reception-search" (ngSubmit)="applySearch()">
+    <span>⌕</span
+    ><input
+      type="search"
+      aria-label="Rechercher"
+      placeholder="Nom, prénom ou téléphone…"
+      [value]="search()"
+      (input)="search.set($any($event.target).value)"
+    /><button type="submit">Rechercher</button>
+  </form>
+  <label class="reception-filter"
+    ><span>Résidence</span
+    ><select [value]="residenceFilter() ?? -1" (change)="changeFilter($event)">
+      <option value="-1">Toutes les résidences</option>
+      @for (residence of residences(); track residence.id) {
+        <option [value]="residence.id">{{ residence.libelle }}</option>
+      }
+    </select></label
+  >
+</div>
+
+@if (error() && !dialog()) {
+  <div class="alert error" role="alert"><span>!</span>{{ error() }}</div>
+}
+@if (success()) {
+  <div class="alert success" role="status"><span>✓</span>{{ success() }}</div>
+}
+
+<section class="reception-list">
+  @if (loading()) {
+    <div class="reception-skeleton">
+      @for (item of [1, 2, 3, 4, 5, 6]; track item) {
+        <span></span>
+      }
+    </div>
+  } @else if (!residences().length) {
+    <div class="reception-empty">
+      <span>⌂</span>
+      <h2>Aucune résidence disponible</h2>
+      <p>Créez d’abord une résidence avant d’organiser l’équipe d’accueil.</p>
+      <a class="primary-button small" href="/hebergements">Ouvrir les hébergements</a>
+    </div>
+  } @else if (view() === 'hosts') {
+    @if (hostsPage()?.content?.length) {
+      <div class="staff-grid">
+        @for (host of hostsPage()?.content; track host.id) {
+          <article class="staff-card">
+            <header>
+              <div class="staff-avatar">
+                {{ host.utilisateur.prenom.charAt(0) }}{{ host.utilisateur.nom.charAt(0) }}
+              </div>
+              <span class="staff-type host">Accueillant</span>
+              <div class="staff-actions">
+                <button type="button" aria-label="Modifier" (click)="openHost(host)">✎</button
+                ><button type="button" aria-label="Supprimer" (click)="deleteHost(host)">×</button>
+              </div>
+            </header>
+            <h2>{{ host.utilisateur.prenom }} {{ host.utilisateur.nom }}</h2>
+            <a [href]="'tel:' + host.utilisateur.telephone">{{ host.utilisateur.telephone }}</a>
+            <footer>
+              <span>Résidence</span><strong>{{ host.residence.libelle }}</strong>
+            </footer>
+          </article>
+        }
+      </div>
+    } @else {
+      <div class="reception-empty">
+        <span>AC</span>
+        <h2>Aucun accueillant</h2>
+        <p>Ajoutez une personne chargée d’accueillir les délégations.</p>
+        <button class="primary-button small" type="button" (click)="openHost()">
+          Nouvel accueillant
+        </button>
+      </div>
+    }
+  } @else {
+    @if (managersPage()?.content?.length) {
+      <div class="staff-grid">
+        @for (manager of managersPage()?.content; track manager.id) {
+          <article class="staff-card">
+            <header>
+              <div class="staff-avatar manager">
+                {{ manager.prenom.charAt(0) }}{{ manager.nom.charAt(0) }}
+              </div>
+              <span class="staff-type">Responsable</span>
+              <div class="staff-actions">
+                <button type="button" aria-label="Modifier" (click)="openManager(manager)">✎</button
+                ><button type="button" aria-label="Supprimer" (click)="deleteManager(manager)">
+                  ×
+                </button>
+              </div>
+            </header>
+            <h2>{{ manager.prenom }} {{ manager.nom }}</h2>
+            <a [href]="'tel:' + manager.telephone">{{ manager.telephone }}</a>
+            <footer>
+              <span>Résidence</span><strong>{{ manager.residence.libelle }}</strong
+              ><small
+                >{{ manager.residence.pavillons.length }} pavillon{{
+                  manager.residence.pavillons.length > 1 ? 's' : ''
+                }}</small
+              >
+            </footer>
+          </article>
+        }
+      </div>
+    } @else {
+      <div class="reception-empty">
+        <span>RC</span>
+        <h2>Aucun responsable</h2>
+        <p>Ajoutez une personne chargée d’encadrer les chambres.</p>
+        <button class="primary-button small" type="button" (click)="openManager()">
+          Nouveau responsable
+        </button>
+      </div>
+    }
+  }
+  @if (((view() === 'hosts' ? hostsPage()?.totalPages : managersPage()?.totalPages) ?? 0) > 1) {
+    <nav class="pagination reception-pagination">
+      <button
+        type="button"
+        [disabled]="view() === 'hosts' ? hostsPage()?.first : managersPage()?.first"
+        (click)="previousPage()"
+      >
+        ←</button
+      ><span
+        >Page
+        {{ ((view() === 'hosts' ? hostsPage()?.number : managersPage()?.number) ?? 0) + 1 }} sur
+        {{ view() === 'hosts' ? hostsPage()?.totalPages : managersPage()?.totalPages }}</span
+      ><button
+        type="button"
+        [disabled]="view() === 'hosts' ? hostsPage()?.last : managersPage()?.last"
+        (click)="nextPage()"
+      >
+        →
+      </button>
+    </nav>
+  }
+</section>
+
+@if (dialog()) {
+  <div class="dialog-backdrop" (click)="closeDialog()">
+    <section
+      class="entity-dialog reception-dialog"
+      role="dialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()"
+    >
+      <header>
+        <div>
+          <span class="eyebrow">Équipe d’accueil</span>
+          <h2>
+            {{
+              dialog() === 'host'
+                ? editingHost()
+                  ? 'Modifier l’accueillant'
+                  : 'Nouvel accueillant'
+                : editingManager()
+                  ? 'Modifier le responsable'
+                  : 'Nouveau responsable'
+            }}
+          </h2>
+        </div>
+        <button type="button" aria-label="Fermer" (click)="closeDialog()">×</button>
+      </header>
+      @if (error()) {
+        <div class="alert error" role="alert"><span>!</span>{{ error() }}</div>
+      }
+      @if (dialog() === 'host') {
+        <form [formGroup]="hostForm" (ngSubmit)="saveHost()">
+          <div class="form-grid">
+            <label class="required-label">Prénom<input formControlName="prenom" required /></label
+            ><label class="required-label">Nom<input formControlName="nom" required /></label
+            ><label class="required-label"
+              >Téléphone / identifiant<input formControlName="telephone" required /></label
+            ><label class="required-label"
+              >Résidence<select formControlName="residenceId" required>
+                @for (residence of residences(); track residence.id) {
+                  <option [ngValue]="residence.id">{{ residence.libelle }}</option>
+                }
+              </select></label
+            >
+          </div>
+          @if (!editingHost()) {
+            <p class="form-notice">
+              <span>i</span>Un compte agent actif sera automatiquement créé avec ce téléphone et le
+              mot de passe initial défini par Laravel.
+            </p>
+          }
+          <footer>
+            <button class="ghost-button" type="button" (click)="closeDialog()">Annuler</button
+            ><button
+              class="primary-button small"
+              type="submit"
+              [disabled]="hostForm.invalid || saving()"
+            >
+              {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+            </button>
+          </footer>
+        </form>
+      } @else {
+        <form [formGroup]="managerForm" (ngSubmit)="saveManager()">
+          <div class="form-grid">
+            <label class="required-label">Prénom<input formControlName="prenom" required /></label
+            ><label class="required-label">Nom<input formControlName="nom" required /></label
+            ><label class="required-label"
+              >Téléphone<input formControlName="telephone" required /></label
+            ><label class="required-label"
+              >Résidence<select
+                formControlName="residenceId"
+                required
+                (change)="changeFormResidence($event)"
+              >
+                @for (residence of residences(); track residence.id) {
+                  <option [ngValue]="residence.id">{{ residence.libelle }}</option>
+                }
+              </select></label
+            >
+          </div>
+          <div class="room-choice-heading">
+            <div>
+              <span class="form-divider"><span>Chambres encadrées</span></span
+              ><small
+                >{{ selectedRoomIds().length }} chambre{{
+                  selectedRoomIds().length > 1 ? 's' : ''
+                }}
+                sélectionnée{{ selectedRoomIds().length > 1 ? 's' : '' }}</small
+              >
+            </div>
+            @if (availableRooms().length) {
+              <button class="text-button" type="button" (click)="selectAllRooms()">
+                {{
+                  selectedRoomIds().length === availableRooms().length
+                    ? 'Tout désélectionner'
+                    : 'Tout sélectionner'
+                }}
+              </button>
+            }
+          </div>
+          @if (editingManager()) {
+            <p class="form-warning">
+              <span>!</span>L’API ne restitue pas les chambres déjà affectées. La sélection
+              ci-dessous remplacera les affectations actuelles lors de l’enregistrement.
+            </p>
+          }
+          @if (formResidence()?.pavillons?.length) {
+            <div class="room-choice-list">
+              @for (pavilion of formResidence()?.pavillons; track pavilion.id) {
+                <section>
+                  <header>
+                    <strong>{{ pavilion.libelle }}</strong
+                    ><small
+                      >{{ pavilion.chambres.length }} chambre{{
+                        pavilion.chambres.length > 1 ? 's' : ''
+                      }}</small
+                    >
+                  </header>
+                  <div>
+                    @for (room of pavilion.chambres; track room.id) {
+                      <label
+                        ><input
+                          type="checkbox"
+                          [checked]="isRoomSelected(room.id)"
+                          (change)="toggleRoom(room, $any($event.target).checked)"
+                        /><span>✓</span><b>{{ room.numero }}</b
+                        ><small>{{ room.reference }}</small></label
+                      >
+                    }
+                  </div>
+                </section>
+              }
+            </div>
+          } @else {
+            <div class="room-choice-empty">Cette résidence ne contient encore aucune chambre.</div>
+          }
+          <footer>
+            <button class="ghost-button" type="button" (click)="closeDialog()">Annuler</button
+            ><button
+              class="primary-button small"
+              type="submit"
+              [disabled]="managerForm.invalid || saving()"
+            >
+              {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+            </button>
+          </footer>
+        </form>
+      }
+    </section>
+  </div>
+}

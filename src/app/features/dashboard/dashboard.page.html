@@ -1,0 +1,166 @@
+<header class="page-heading dashboard-heading">
+  <div>
+    <h1>Bonjour {{ auth.user()?.prenom || '' }}</h1>
+  </div>
+</header>
+@if (error()) {
+  <div class="alert error" role="alert"><span>!</span>{{ error() }}</div>
+}
+
+@if (!residences().length && !loading()) {
+  <section class="dashboard-empty">
+    <span>⌂</span>
+    <h2>Aucune résidence</h2>
+    <p>Ajoutez d’abord une résidence.</p>
+    <a class="primary-button small" routerLink="/hebergements">Créer une résidence</a>
+  </section>
+} @else {
+  <section class="dashboard-hero">
+    <div class="dashboard-hero-pattern"></div>
+    <div class="dashboard-hero-copy">
+      <span class="pill light"><i></i>{{ seasonLabel() }}</span>
+      <h2>Vue générale des résidences</h2>
+      <p>{{ residences().length }} résidences · Touba</p>
+    </div>
+    <div class="dashboard-capacity">
+      <strong>{{ availableRoomTotal() }}</strong
+      ><span>chambres libres</span><small>sur {{ stats().chambres }}</small>
+    </div>
+  </section>
+
+  <section class="dashboard-kpis">
+    @if (loading()) {
+      @for (item of [1, 2, 3, 4]; track item) {
+        <article class="dashboard-kpi skeleton"></article>
+      }
+    } @else {
+      <article>
+        <span>PV</span>
+        <div>
+          <strong>{{ stats().pavillons }}</strong
+          ><small>Pavillons</small>
+        </div>
+        <a routerLink="/hebergements">Voir →</a>
+      </article>
+      <article>
+        <span>CH</span>
+        <div>
+          <strong>{{ stats().chambres }}</strong
+          ><small>Chambres</small>
+        </div>
+        <a routerLink="/hebergements">Voir →</a>
+      </article>
+      <article>
+        <span>DG</span>
+        <div>
+          <strong>{{ stats().delegations }}</strong
+          ><small>Délégations hébergées</small>
+        </div>
+        <a routerLink="/delegations">Voir →</a>
+      </article>
+      <article class="accent">
+        <span>RS</span>
+        <div>
+          <strong>{{ stats().reservations }}</strong
+          ><small>Réservations</small>
+        </div>
+        <a routerLink="/reservations">Voir →</a>
+      </article>
+    }
+  </section>
+
+  <div class="dashboard-grid">
+    <section class="availability-card">
+      <header>
+        <div>
+          <span class="eyebrow">Capacité à venir</span>
+          <h2>Disponibilité par pavillon</h2>
+        </div>
+        <span>30 jours</span>
+      </header>
+      @if (loading()) {
+        <div class="dashboard-chart-skeleton"></div>
+      } @else if (availability().length) {
+        <div class="availability-chart">
+          @for (item of availability(); track item.pavillon) {
+            <div>
+              <header>
+                <strong>{{ item.pavillon }}</strong
+                ><span>{{ item.chambres }} chambre{{ item.chambres > 1 ? 's' : '' }}</span>
+              </header>
+              <div class="availability-bar">
+                <span [style.width.%]="(item.chambres / maxAvailable()) * 100"></span>
+              </div>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="dashboard-compact-empty">
+          Aucune chambre disponible sur les 30 prochains jours.
+        </div>
+      }
+    </section>
+    <section class="recent-card">
+      <header>
+        <div>
+          <span class="eyebrow">Derniers mouvements</span>
+          <h2>Réservations récentes</h2>
+        </div>
+        <a routerLink="/reservations">Tout voir</a>
+      </header>
+      @if (loading()) {
+        <div class="dashboard-chart-skeleton"></div>
+      } @else if (recentReservations().length) {
+        <div class="recent-list">
+          @for (reservation of recentReservations(); track reservation.id) {
+            <article>
+              <span
+                >{{ reservation.invite.prenom.charAt(0)
+                }}{{ reservation.invite.nom.charAt(0) }}</span
+              >
+              <div>
+                <strong>{{ reservation.invite.prenom }} {{ reservation.invite.nom }}</strong
+                ><small
+                  >{{ reservation.chambre.pavillon.libelle }} · Ch.
+                  {{ reservation.chambre.numero }}</small
+                >
+              </div>
+              <div>
+                <strong>{{ reservation.dateEntree.slice(0, 10) }}</strong
+                ><small>{{
+                  reservation.presence === true
+                    ? 'Présent'
+                    : reservation.presence === false
+                      ? 'Absent'
+                      : 'À confirmer'
+                }}</small>
+              </div>
+            </article>
+          }
+        </div>
+      } @else {
+        <div class="dashboard-compact-empty">Aucune réservation récente.</div>
+      }
+    </section>
+  </div>
+
+  <div class="section-heading dashboard-modules-heading">
+    <div>
+      <span class="eyebrow">Accès rapides</span>
+      <h2>Domaines métier</h2>
+    </div>
+    <span class="section-note">Tous les modules sont raccordés à Laravel</span>
+  </div>
+  <section class="dashboard-modules">
+    @for (module of modules; track module.route) {
+      <a [routerLink]="module.route"
+        ><span>{{ module.number }}</span>
+        <div>
+          <strong>{{ module.title }}</strong
+          ><small>{{ module.text }}</small>
+        </div>
+        <b>→</b></a
+      >
+    }
+  </section>
+}

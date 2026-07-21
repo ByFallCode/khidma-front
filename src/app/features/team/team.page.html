@@ -1,0 +1,398 @@
+<header class="page-heading team-heading">
+  <div>
+    <h1>Équipe</h1>
+  </div>
+  <button
+    class="primary-button small"
+    type="button"
+    (click)="view() === 'users' ? openUser() : openAssignment()"
+    [disabled]="view() === 'assignments' && !selectedResidenceId()"
+  >
+    + {{ view() === 'users' ? 'Nouvel agent' : 'Nouvelle affectation' }}
+  </button>
+</header>
+<div class="team-toolbar">
+  <div class="view-tabs" role="tablist">
+    <button type="button" [class.active]="view() === 'users'" (click)="switchView('users')">
+      Agents <span>{{ usersPage()?.totalElements ?? 0 }}</span></button
+    ><button
+      type="button"
+      [class.active]="view() === 'assignments'"
+      (click)="switchView('assignments')"
+    >
+      Affectations <span>{{ assignmentsPage()?.totalElements ?? 0 }}</span>
+    </button>
+  </div>
+  <form class="team-search" (ngSubmit)="applySearch()">
+    <span>⌕</span
+    ><input
+      type="search"
+      aria-label="Rechercher"
+      placeholder="Nom, prénom ou téléphone…"
+      [value]="search()"
+      (input)="search.set($any($event.target).value)"
+    /><button type="submit">Rechercher</button>
+  </form>
+  @if (view() === 'assignments') {
+    <label class="residence-filter"
+      ><span>Résidence</span
+      ><select [value]="selectedResidenceId()" (change)="selectResidence($event)">
+        @for (residence of residences(); track residence.id) {
+          <option [value]="residence.id">{{ residence.libelle }}</option>
+        }
+      </select></label
+    >
+  }
+</div>
+@if (error() && !dialog()) {
+  <div class="alert error" role="alert"><span>!</span>{{ error() }}</div>
+}
+@if (success()) {
+  <div class="alert success" role="status"><span>✓</span>{{ success() }}</div>
+}
+<section class="team-card">
+  @if (loading()) {
+    <div class="team-skeleton">
+      @for (item of [1, 2, 3, 4, 5]; track item) {
+        <span></span>
+      }
+    </div>
+  } @else if (view() === 'users') {
+    @if (usersPage()?.content?.length) {
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Utilisateur</th>
+              <th>Contact</th>
+              <th>Profil</th>
+              <th>Affectation</th>
+              <th>Statut</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (user of usersPage()?.content; track user.id) {
+              <tr>
+                <td>
+                  <div class="person">
+                    <span>{{ user.prenom.charAt(0) }}{{ user.nom.charAt(0) }}</span>
+                    <div>
+                      <strong>{{ user.prenom }} {{ user.nom }}</strong
+                      ><small>@{{ user.username }}</small>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <strong class="cell-main">{{ user.telephone }}</strong
+                  ><small>{{ user.whatsapp || 'WhatsApp non renseigné' }}</small>
+                </td>
+                <td>
+                  <span class="role-badge" [class.admin]="user.accountType === 'ADMIN'">{{
+                    user.accountType === 'ADMIN' ? 'Administrateur' : 'Agent Khidma'
+                  }}</span>
+                </td>
+                <td>
+                  <span class="assignment-state" [class.assigned]="user.hasAssignment"
+                    ><i></i
+                    >{{
+                      user.assignedResidenceName || (user.hasAssignment ? 'Assigné' : 'Non assigné')
+                    }}</span
+                  >
+                </td>
+                <td>
+                  <button
+                    class="status-toggle"
+                    type="button"
+                    [class.enabled]="user.statut"
+                    (click)="toggleUser(user)"
+                  >
+                    <i></i>{{ user.statut ? 'Actif' : 'Inactif' }}
+                  </button>
+                </td>
+                <td>
+                  <button class="row-action" type="button" (click)="openPassword(user)">
+                    Mot de passe
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <div class="team-empty">
+        <span>MK</span>
+        <h2>Aucun utilisateur</h2>
+        <p>Créez le premier compte ou modifiez votre recherche.</p>
+        <button class="primary-button small" type="button" (click)="openUser()">
+          Nouvel agent
+        </button>
+      </div>
+    }
+  } @else {
+    @if (!residences().length) {
+      <div class="team-empty">
+        <span>⌂</span>
+        <h2>Aucune résidence</h2>
+        <p>Créez d’abord une résidence dans Hébergements.</p>
+      </div>
+    } @else if (assignmentsPage()?.content?.length) {
+      <div class="assignment-grid">
+        @for (assignment of assignmentsPage()?.content; track assignment.id) {
+          <article class="assignment-card">
+            <header>
+              <div class="person">
+                <span
+                  >{{ assignment.agent.prenom.charAt(0) }}{{ assignment.agent.nom.charAt(0) }}</span
+                >
+                <div>
+                  <strong>{{ assignment.agent.prenom }} {{ assignment.agent.nom }}</strong
+                  ><small>{{ assignment.agent.telephone }}</small>
+                </div>
+              </div>
+              <div class="card-actions">
+                <button type="button" aria-label="Modifier" (click)="openAssignment(assignment)">
+                  ✎</button
+                ><button
+                  class="danger"
+                  type="button"
+                  aria-label="Supprimer"
+                  (click)="deleteAssignment(assignment)"
+                >
+                  ×
+                </button>
+              </div>
+            </header>
+            <div class="responsibility-list">
+              @for (responsibility of assignment.responsibilities; track responsibility) {
+                <span>{{ responsibilityLabel(responsibility) }}</span>
+              }
+            </div>
+            <dl>
+              <div>
+                <dt>Résidence</dt>
+                <dd>{{ assignment.residence.libelle }}</dd>
+              </div>
+              <div>
+                <dt>Période</dt>
+                <dd>
+                  {{ assignment.startDate || 'Non définie' }} →
+                  {{ assignment.endDate || 'Sans fin' }}
+                </dd>
+              </div>
+            </dl>
+            @if (assignment.rotationSlots.length) {
+              <div class="rotation-summary">
+                @for (slot of assignment.rotationSlots; track slot.id) {
+                  <span
+                    ><b>{{ dayLabel(slot.dayOfWeek) }}</b
+                    >{{ slot.fromTime }}–{{ slot.toTime }}</span
+                  >
+                }
+              </div>
+            }
+          </article>
+        }
+      </div>
+    } @else {
+      <div class="team-empty">
+        <span>↻</span>
+        <h2>Aucune affectation</h2>
+        <p>Aucun agent n’est encore affecté à cette résidence.</p>
+        <button class="primary-button small" type="button" (click)="openAssignment()">
+          Nouvelle affectation
+        </button>
+      </div>
+    }
+  }
+  @if (((view() === 'users' ? usersPage()?.totalPages : assignmentsPage()?.totalPages) ?? 0) > 1) {
+    <nav class="pagination team-pagination">
+      <button
+        type="button"
+        [disabled]="view() === 'users' ? usersPage()?.first : assignmentsPage()?.first"
+        (click)="previousPage()"
+      >
+        ←</button
+      ><span
+        >Page
+        {{ ((view() === 'users' ? usersPage()?.number : assignmentsPage()?.number) ?? 0) + 1 }} sur
+        {{ view() === 'users' ? usersPage()?.totalPages : assignmentsPage()?.totalPages }}</span
+      ><button
+        type="button"
+        [disabled]="view() === 'users' ? usersPage()?.last : assignmentsPage()?.last"
+        (click)="nextPage()"
+      >
+        →
+      </button>
+    </nav>
+  }
+</section>
+@if (dialog()) {
+  <div class="dialog-backdrop" (click)="closeDialog()">
+    <section
+      class="entity-dialog team-dialog"
+      role="dialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()"
+    >
+      <header>
+        <div>
+          <span class="eyebrow">Gestion des équipes</span>
+          <h2>
+            {{
+              dialog() === 'user'
+                ? 'Nouvel agent'
+                : dialog() === 'password'
+                  ? 'Réinitialiser le mot de passe'
+                  : editingAssignment()
+                    ? 'Modifier l’affectation'
+                    : 'Nouvelle affectation'
+            }}
+          </h2>
+        </div>
+        <button type="button" aria-label="Fermer" (click)="closeDialog()">×</button>
+      </header>
+      @if (error()) {
+        <div class="alert error" role="alert"><span>!</span>{{ error() }}</div>
+      }
+      @if (dialog() === 'user') {
+        <form [formGroup]="userForm" (ngSubmit)="saveUser()">
+          <div class="form-grid">
+            <label class="required-label">Prénom<input formControlName="prenom" required /></label
+            ><label class="required-label">Nom<input formControlName="nom" required /></label
+            ><label class="required-label"
+              >Téléphone / identifiant<input formControlName="telephone" required /></label
+            ><label>WhatsApp <small>(facultatif)</small><input formControlName="whatsapp" /></label
+            ><label class="required-label"
+              >Profil<select formControlName="accountType" required>
+                @for (role of roles(); track role.id) {
+                  <option [value]="role.libelle">
+                    {{ role.libelle === 'ADMIN' ? 'Administrateur' : 'Agent Khidma' }}
+                  </option>
+                }
+              </select></label
+            ><label
+              >Mot de passe <small>(4 caractères minimum)</small
+              ><input
+                type="password"
+                formControlName="password"
+                placeholder="Valeur API par défaut si vide"
+            /></label>
+          </div>
+          <footer>
+            <button class="ghost-button" type="button" (click)="closeDialog()">Annuler</button
+            ><button
+              class="primary-button small"
+              type="submit"
+              [disabled]="userForm.invalid || saving()"
+            >
+              {{ saving() ? 'Création…' : 'Créer le compte' }}
+            </button>
+          </footer>
+        </form>
+      } @else if (dialog() === 'password') {
+        <form [formGroup]="passwordForm" (ngSubmit)="savePassword()">
+          <div class="context-card">
+            <span>{{ selectedUser()?.prenom?.charAt(0) }}</span>
+            <div>
+              <small>Compte concerné</small
+              ><strong>{{ selectedUser()?.prenom }} {{ selectedUser()?.nom }}</strong>
+            </div>
+          </div>
+          <div class="form-grid one">
+            <label class="required-label"
+              >Nouveau mot de passe<input type="password" formControlName="password" required
+            /></label>
+          </div>
+          <footer>
+            <button class="ghost-button" type="button" (click)="closeDialog()">Annuler</button
+            ><button
+              class="primary-button small"
+              type="submit"
+              [disabled]="passwordForm.invalid || saving()"
+            >
+              Mettre à jour
+            </button>
+          </footer>
+        </form>
+      } @else {
+        <form [formGroup]="assignmentForm" (ngSubmit)="saveAssignment()">
+          <div class="context-card">
+            <span>{{ selectedResidence()?.libelle?.charAt(0) }}</span>
+            <div>
+              <small>Résidence</small><strong>{{ selectedResidence()?.libelle }}</strong>
+            </div>
+          </div>
+          <div class="form-grid">
+            <label class="full required-label"
+              >Agent<select formControlName="agentId" required>
+                <option [ngValue]="null" disabled>Sélectionner un agent</option>
+                @for (agent of agents(); track agent.id) {
+                  <option [ngValue]="agent.id">
+                    {{ agent.prenom }} {{ agent.nom }} · {{ agent.telephone }}
+                  </option>
+                }
+              </select></label
+            ><label>Date de début<input type="date" formControlName="startDate" /></label
+            ><label>Date de fin<input type="date" formControlName="endDate" /></label>
+          </div>
+          <div class="form-divider"><span class="required-label">Responsabilités</span></div>
+          <div class="choice-grid">
+            @for (item of responsibilities; track item.value) {
+              <label
+                ><input
+                  type="checkbox"
+                  [checked]="hasResponsibility(item.value)"
+                  (change)="toggleResponsibility(item.value, $any($event.target).checked)"
+                /><span>✓</span>{{ item.label }}</label
+              >
+            }
+          </div>
+          <div class="rotation-heading">
+            <div>
+              <span class="form-divider"><span>Créneaux de rotation</span></span
+              ><small>Facultatifs, jour vide = tous les jours.</small>
+            </div>
+            <button class="secondary-button compact" type="button" (click)="addSlot()">
+              + Ajouter
+            </button>
+          </div>
+          <div formArrayName="rotationSlots" class="rotation-list">
+            @for (slot of rotationSlots.controls; track $index; let index = $index) {
+              <div [formGroupName]="index">
+                <select formControlName="dayOfWeek">
+                  <option [ngValue]="null">Tous les jours</option>
+                  @for (day of days; track day.value) {
+                    <option [ngValue]="day.value">{{ day.label }}</option>
+                  }</select
+                ><input
+                  type="time"
+                  formControlName="fromTime"
+                  required
+                  aria-label="Heure de début"
+                /><span>à</span
+                ><input
+                  type="time"
+                  formControlName="toTime"
+                  required
+                  aria-label="Heure de fin"
+                /><button type="button" (click)="removeSlot(index)">×</button>
+              </div>
+            }
+          </div>
+          <footer>
+            <button class="ghost-button" type="button" (click)="closeDialog()">Annuler</button
+            ><button
+              class="primary-button small"
+              type="submit"
+              [disabled]="assignmentForm.invalid || saving()"
+            >
+              {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+            </button>
+          </footer>
+        </form>
+      }
+    </section>
+  </div>
+}

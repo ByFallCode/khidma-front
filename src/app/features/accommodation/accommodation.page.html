@@ -1,0 +1,481 @@
+<div class="page-heading accommodation-heading">
+  <div>
+    <h1>Logements</h1>
+  </div>
+  <button class="primary-button small" type="button" (click)="openResidence()">
+    <span>＋</span> Ajouter
+  </button>
+</div>
+
+@if (error() && !dialog()) {
+  <div class="alert error" role="alert"><span>!</span>{{ error() }}</div>
+}
+
+<section class="accommodation-stats" aria-label="Indicateurs d'hébergement">
+  <article>
+    <span class="stat-symbol">R</span>
+    <div>
+      <strong>{{ residences().length }}</strong
+      ><small>Résidences</small>
+    </div>
+  </article>
+  <article>
+    <span class="stat-symbol">P</span>
+    <div>
+      <strong>{{ totals().pavilions }}</strong
+      ><small>Pavillons</small>
+    </div>
+  </article>
+  <article>
+    <span class="stat-symbol">C</span>
+    <div>
+      <strong>{{ totals().rooms }}</strong
+      ><small>Chambres</small>
+    </div>
+  </article>
+  <article class="capacity-stat">
+    <span class="stat-symbol">↗</span>
+    <div>
+      <strong>{{ totals().capacity }}</strong
+      ><small>Places déclarées</small>
+    </div>
+  </article>
+</section>
+
+<div class="accommodation-layout">
+  <aside class="residence-panel">
+    <div class="panel-title">
+      <div>
+        <span class="eyebrow">Portfolio</span>
+        <h2>Résidences</h2>
+      </div>
+      <span class="count-badge">{{ filteredResidences().length }}</span>
+    </div>
+    <label class="search-field">
+      <span aria-hidden="true">⌕</span>
+      <input
+        type="search"
+        placeholder="Rechercher une résidence"
+        aria-label="Rechercher une résidence"
+        [value]="search()"
+        (input)="search.set($any($event.target).value)"
+      />
+    </label>
+
+    <div class="residence-list">
+      @if (loading()) {
+        @for (_ of [1, 2, 3]; track $index) {
+          <div class="residence-skeleton"></div>
+        }
+      } @else if (!filteredResidences().length) {
+        <div class="compact-empty">
+          <span>◇</span><strong>Aucune résidence</strong
+          ><small>Créez la première structure d’accueil.</small>
+        </div>
+      } @else {
+        @for (residence of filteredResidences(); track residence.id) {
+          <button
+            type="button"
+            class="residence-item"
+            [class.active]="selectedResidenceId() === residence.id"
+            (click)="selectResidence(residence)"
+          >
+            <span
+              class="residence-thumb"
+              [style.background-image]="
+                api.imageUrl(residence.image) ? 'url(' + api.imageUrl(residence.image) + ')' : null
+              "
+            >
+              @if (!residence.image) {
+                {{ residence.libelle.charAt(0) }}
+              }
+            </span>
+            <span class="residence-copy"
+              ><strong>{{ residence.libelle }}</strong
+              ><small>{{ residence.adresse }}</small
+              ><i
+                >{{ residence.pavillons.length }} pavillon{{
+                  residence.pavillons.length > 1 ? 's' : ''
+                }}</i
+              ></span
+            >
+            <span class="chevron">›</span>
+          </button>
+        }
+      }
+    </div>
+  </aside>
+
+  <section class="detail-panel">
+    @if (selectedResidence(); as residence) {
+      <div class="residence-hero">
+        <div
+          class="hero-monogram"
+          [style.background-image]="
+            api.imageUrl(residence.image) ? 'url(' + api.imageUrl(residence.image) + ')' : null
+          "
+        >
+          @if (!residence.image) {
+            {{ residence.libelle.charAt(0) }}
+          }
+        </div>
+        <div class="residence-info">
+          <h2>{{ residence.libelle }}</h2>
+          <p>{{ residence.adresse }} <span>•</span> {{ residence.telephoneResidence }}</p>
+        </div>
+        <button
+          class="icon-button"
+          type="button"
+          title="Modifier la résidence"
+          aria-label="Modifier la résidence"
+          (click)="openResidence(residence)"
+        >
+          ✎
+        </button>
+      </div>
+
+      <div class="manager-strip">
+        <span class="manager-avatar">{{ (residence.responsable?.prenom || 'R').charAt(0) }}</span>
+        <div>
+          <small>Responsable de résidence</small
+          ><strong>{{
+            residence.responsable
+              ? residence.responsable.prenom + ' ' + residence.responsable.nom
+              : 'Non renseigné'
+          }}</strong>
+        </div>
+        <span class="manager-phone">{{ residence.responsable?.telephone }}</span>
+      </div>
+
+      <div class="subsection-heading">
+        <div>
+          <span class="eyebrow">Organisation</span>
+          <h3>Pavillons</h3>
+        </div>
+        <button class="secondary-button compact" type="button" (click)="openPavilion()">
+          ＋ Ajouter
+        </button>
+      </div>
+
+      @if (!residence.pavillons.length) {
+        <div class="wide-empty">
+          <span>PB</span>
+          <h3>Aucun pavillon</h3>
+          <button class="primary-button small" type="button" (click)="openPavilion()">
+            Ajouter un pavillon
+          </button>
+        </div>
+      } @else {
+        <div class="pavilion-tabs" role="tablist" aria-label="Pavillons de la résidence">
+          @for (pavilion of residence.pavillons; track pavilion.id) {
+            <button
+              type="button"
+              role="tab"
+              [attr.aria-selected]="selectedPavilionId() === pavilion.id"
+              [class.active]="selectedPavilionId() === pavilion.id"
+              (click)="selectPavilion(pavilion)"
+            >
+              <span>{{ pavilion.libelle.charAt(0) }}</span
+              ><strong>{{ pavilion.libelle }}</strong
+              ><small
+                >{{ pavilion.chambres.length }} chambre{{
+                  pavilion.chambres.length > 1 ? 's' : ''
+                }}</small
+              >
+            </button>
+          }
+        </div>
+
+        @if (selectedPavilion(); as pavilion) {
+          <div class="rooms-heading">
+            <div>
+              <h3>{{ pavilion.libelle }}</h3>
+            </div>
+            <div>
+              <button class="text-button" type="button" (click)="openPavilion(pavilion)">
+                Modifier</button
+              ><button class="primary-button small" type="button" (click)="openRoom()">
+                ＋ Ajouter une chambre
+              </button>
+            </div>
+          </div>
+
+          @if (roomsLoading()) {
+            <div class="room-grid">
+              @for (_ of [1, 2, 3]; track $index) {
+                <div class="room-card skeleton"></div>
+              }
+            </div>
+          } @else if (!roomsPage()?.content?.length) {
+            <div class="wide-empty room-empty">
+              <span>CH</span>
+              <h3>Aucune chambre</h3>
+              <button class="secondary-button compact" type="button" (click)="openRoom()">
+                Ajouter une chambre
+              </button>
+            </div>
+          } @else {
+            <div class="room-grid">
+              @for (room of roomsPage()!.content; track room.id) {
+                <article class="room-card">
+                  <div class="room-top">
+                    <span>{{ room.reference }}</span>
+                    <div class="room-actions">
+                      <button
+                        type="button"
+                        aria-label="Dupliquer la chambre"
+                        title="Dupliquer"
+                        (click)="duplicateRoom(room)"
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <rect x="8" y="8" width="11" height="11" rx="2"></rect>
+                          <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path>
+                        </svg></button
+                      ><button
+                        type="button"
+                        aria-label="Modifier la chambre"
+                        title="Modifier"
+                        (click)="openRoom(room)"
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M12 20h9"></path>
+                          <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"></path>
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                  <strong>Chambre {{ room.numero }}</strong>
+                  <div class="room-meta">
+                    <span
+                      ><b>{{ room.nombrePlace }}</b> places</span
+                    ><span
+                      ><b>{{ room.niveau }}</b> niveau</span
+                    >
+                  </div>
+                  <div class="capacity-line">
+                    <span
+                      [style.width.%]="
+                        room.nombrePlace ? (room.placeReservee / room.nombrePlace) * 100 : 0
+                      "
+                    ></span>
+                  </div>
+                  <small
+                    >{{ room.placeReservee }} place{{
+                      room.placeReservee > 1 ? 's' : ''
+                    }}
+                    réservée{{ room.placeReservee > 1 ? 's' : '' }}</small
+                  >
+                </article>
+              }
+            </div>
+            @if ((roomsPage()?.totalPages || 0) > 1) {
+              <nav class="pagination" aria-label="Pagination des chambres">
+                <button type="button" [disabled]="roomsPage()?.first" (click)="previousPage()">
+                  ←</button
+                ><span
+                  >Page {{ (roomsPage()?.number || 0) + 1 }} sur {{ roomsPage()?.totalPages }}</span
+                ><button type="button" [disabled]="roomsPage()?.last" (click)="nextPage()">
+                  →
+                </button>
+              </nav>
+            }
+          }
+        }
+      }
+    } @else if (!loading()) {
+      <div class="detail-empty">
+        <span>MK</span>
+        <h2>Aucune résidence</h2>
+        <button class="primary-button small" type="button" (click)="openResidence()">
+          Ajouter une résidence
+        </button>
+      </div>
+    }
+  </section>
+</div>
+
+@if (dialog()) {
+  <div class="dialog-backdrop" (click)="closeDialog()">
+    <section
+      class="entity-dialog"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="
+        dialog() === 'residence'
+          ? 'Formulaire résidence'
+          : dialog() === 'pavilion'
+            ? 'Formulaire pavillon'
+            : 'Formulaire chambre'
+      "
+      (click)="$event.stopPropagation()"
+    >
+      <header>
+        <div>
+          <span class="eyebrow">{{
+            dialog() === 'residence'
+              ? 'Établissement'
+              : dialog() === 'pavilion'
+                ? 'Bâtiment'
+                : 'Capacité'
+          }}</span>
+          <h2>
+            {{
+              dialog() === 'residence'
+                ? editingResidence()
+                  ? 'Modifier la résidence'
+                  : 'Nouvelle résidence'
+                : dialog() === 'pavilion'
+                  ? editingPavilion()
+                    ? 'Modifier le pavillon'
+                    : 'Nouveau pavillon'
+                  : editingRoom()
+                    ? 'Modifier la chambre'
+                    : duplicatedRoom()
+                      ? 'Dupliquer la chambre'
+                      : 'Nouvelle chambre'
+            }}
+          </h2>
+        </div>
+        <button type="button" aria-label="Fermer" (click)="closeDialog()">×</button>
+      </header>
+      @if (error()) {
+        <div class="alert error" role="alert"><span>!</span>{{ error() }}</div>
+      }
+
+      @if (dialog() === 'residence') {
+        <form [formGroup]="residenceForm" (ngSubmit)="saveResidence()">
+          <div class="form-grid">
+            <label class="required-label"
+              >Nom de la résidence<input
+                formControlName="libelle"
+                required
+                placeholder="Ex. Résidence Firdawsi" /></label
+            ><label class="required-label"
+              >Téléphone de la résidence<input
+                formControlName="telephoneResidence"
+                required
+                placeholder="33 800 00 00" /></label
+            ><label class="full required-label"
+              >Adresse<input
+                formControlName="adresse"
+                required
+                placeholder="Quartier, ville ou repère"
+            /></label>
+          </div>
+          <div class="form-divider">
+            <span>{{
+              editingResidence() ? 'Responsable de la résidence' : 'Responsable initial'
+            }}</span>
+          </div>
+          <div class="form-grid two">
+            <label class="required-label">Prénom<input formControlName="prenom" required /></label
+            ><label class="required-label">Nom<input formControlName="nom" required /></label
+            ><label class="required-label"
+              >Téléphone / identifiant<input
+                type="tel"
+                formControlName="telephone"
+                required /></label
+            ><label
+              >WhatsApp <small>(facultatif)</small><input type="tel" formControlName="whatsapp"
+            /></label>
+          </div>
+          @if (editingResidence()) {
+            <p class="form-hint">
+              Si le téléphone change, le responsable devra utiliser ce nouveau numéro lors de sa
+              prochaine connexion.
+            </p>
+          }
+          @if (!editingResidence()) {
+            <label class="file-field"
+              ><input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                (change)="chooseImage($event)"
+              /><span>▧</span>
+              <div>
+                <strong>{{ selectedImage()?.name || 'Ajouter une photo' }}</strong
+                ><small>PNG, JPG ou WebP — 10 Mo maximum</small>
+              </div>
+            </label>
+          }
+          <footer>
+            <button class="ghost-button" type="button" (click)="closeDialog()">Annuler</button
+            ><button
+              class="primary-button small"
+              type="submit"
+              [disabled]="residenceForm.invalid || saving()"
+            >
+              {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+            </button>
+          </footer>
+        </form>
+      } @else if (dialog() === 'pavilion') {
+        <form [formGroup]="pavilionForm" (ngSubmit)="savePavilion()">
+          <div class="context-card">
+            <span>{{ selectedResidence()?.libelle?.charAt(0) }}</span>
+            <div>
+              <small>Résidence parente</small><strong>{{ selectedResidence()?.libelle }}</strong>
+            </div>
+          </div>
+          <div class="form-grid">
+            <label class="required-label"
+              >Nom du pavillon<input
+                formControlName="libelle"
+                required
+                placeholder="Ex. Pavillon Bleu" /></label
+            ><label class="required-label"
+              >Nombre de niveaux<input type="number" min="0" formControlName="niveau" required
+            /></label>
+          </div>
+          <footer>
+            <button class="ghost-button" type="button" (click)="closeDialog()">Annuler</button
+            ><button
+              class="primary-button small"
+              type="submit"
+              [disabled]="pavilionForm.invalid || saving()"
+            >
+              {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+            </button>
+          </footer>
+        </form>
+      } @else {
+        <form [formGroup]="roomForm" (ngSubmit)="saveRoom()">
+          <div class="context-card">
+            <span>{{ selectedPavilion()?.libelle?.charAt(0) }}</span>
+            <div>
+              <small>Pavillon parent</small><strong>{{ selectedPavilion()?.libelle }}</strong>
+            </div>
+          </div>
+          @if (duplicatedRoom(); as source) {
+            <p class="duplication-notice">
+              <span>⧉</span>Configuration reprise de la chambre {{ source.numero }}. Le nouveau
+              numéro a été généré automatiquement.
+            </p>
+          }
+          <div class="form-grid three">
+            <label class="required-label"
+              >Numéro<input formControlName="numero" required placeholder="Ex. 12" /></label
+            ><label class="required-label"
+              >Niveau<input type="number" min="0" formControlName="niveau" required /></label
+            ><label class="required-label"
+              >Nombre de places<input type="number" min="0" formControlName="nombrePlace" required
+            /></label>
+          </div>
+          <p class="form-hint">La référence technique sera générée automatiquement par Laravel.</p>
+          <footer>
+            <button class="ghost-button" type="button" (click)="closeDialog()">Annuler</button
+            ><button
+              class="primary-button small"
+              type="submit"
+              [disabled]="roomForm.invalid || saving()"
+            >
+              {{
+                saving() ? 'Enregistrement…' : duplicatedRoom() ? 'Créer la copie' : 'Enregistrer'
+              }}
+            </button>
+          </footer>
+        </form>
+      }
+    </section>
+  </div>
+}

@@ -1,0 +1,172 @@
+<div class="page-heading compact">
+  <div>
+    <h1>Mon profil</h1>
+    <p>Consultez vos informations personnelles et gérez la sécurité de votre compte.</p>
+  </div>
+</div>
+
+@if (profileLoading()) {
+  <div class="profile-loading" role="status">Chargement de votre profil…</div>
+}
+
+@if (!profileLoading()) {
+  <div class="account-grid">
+    <section class="profile-card">
+      <div class="profile-cover"><span>Compte actif</span></div>
+      <div class="profile-body">
+        <div class="large-avatar">{{ (auth.user()?.prenom || 'M').charAt(0) }}</div>
+        <span class="role-badge">{{
+          auth.user()?.accountType === 'ADMIN' ? 'Administrateur' : 'Agent Khidma'
+        }}</span>
+        <h2>{{ auth.displayName() }}</h2>
+        <p>{{ auth.user()?.telephone }}</p>
+        <dl>
+          <div>
+            <dt>Identifiant</dt>
+            <dd>{{ auth.user()?.username }}</dd>
+          </div>
+          <div>
+            <dt>WhatsApp</dt>
+            <dd>{{ auth.user()?.whatsapp || 'Non renseigné' }}</dd>
+          </div>
+          <div>
+            <dt>Statut</dt>
+            <dd class="active-text"><i></i> Actif</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <div class="settings-stack">
+      @if (error()) {
+        <div class="alert error" role="alert"><span>!</span>{{ error() }}</div>
+      }
+
+      <section class="settings-card">
+        <div class="card-heading">
+          <span class="card-icon">✎</span>
+          <div>
+            <h2>Informations personnelles</h2>
+            <p>Modifiez les informations affichées sur votre profil.</p>
+          </div>
+        </div>
+        @if (profileSuccess()) {
+          <div class="alert success" role="status"><span>✓</span>{{ profileSuccess() }}</div>
+        }
+        <form [formGroup]="profileForm" (ngSubmit)="saveProfile()">
+          <div class="form-columns">
+            <div>
+              <label class="required-label" for="prenom">Prénom</label>
+              <div class="field">
+                <input id="prenom" formControlName="prenom" required autocomplete="given-name" />
+              </div>
+            </div>
+            <div>
+              <label class="required-label" for="nom">Nom</label>
+              <div class="field">
+                <input id="nom" formControlName="nom" required autocomplete="family-name" />
+              </div>
+            </div>
+            <div>
+              <label class="required-label" for="telephone">Téléphone / identifiant</label>
+              <div class="field">
+                <input
+                  id="telephone"
+                  type="tel"
+                  formControlName="telephone"
+                  required
+                  autocomplete="tel"
+                />
+              </div>
+              <small class="field-help"
+                >Ce numéro sera utilisé lors de votre prochaine connexion.</small
+              >
+            </div>
+            <div>
+              <label for="whatsapp">WhatsApp <small>(facultatif)</small></label>
+              <div class="field">
+                <input id="whatsapp" type="tel" formControlName="whatsapp" />
+              </div>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="ghost-button" (click)="resetProfile()">Annuler</button
+            ><button
+              class="primary-button small"
+              type="submit"
+              [disabled]="profileForm.invalid || profileSaving()"
+            >
+              {{ profileSaving() ? 'Enregistrement…' : 'Enregistrer les informations' }}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section class="settings-card">
+        <div class="card-heading">
+          <span class="card-icon">◆</span>
+          <div>
+            <h2>Sécurité du compte</h2>
+            <p>Utilisez un mot de passe unique d’au moins 6 caractères.</p>
+          </div>
+        </div>
+        @if (passwordSuccess()) {
+          <div class="alert success" role="status"><span>✓</span>{{ passwordSuccess() }}</div>
+        }
+        <form [formGroup]="passwordForm" (ngSubmit)="changePassword()">
+          <label class="required-label" for="currentPassword">Mot de passe actuel</label>
+          <div class="field">
+            <span class="field-icon">◆</span
+            ><input
+              id="currentPassword"
+              type="password"
+              formControlName="currentPassword"
+              required
+              autocomplete="current-password"
+              placeholder="Votre mot de passe actuel"
+            />
+          </div>
+          <div class="form-columns">
+            <div>
+              <label class="required-label" for="newPassword">Nouveau mot de passe</label>
+              <div class="field">
+                <input
+                  id="newPassword"
+                  type="password"
+                  formControlName="newPassword"
+                  required
+                  autocomplete="new-password"
+                  placeholder="6 caractères minimum"
+                />
+              </div>
+            </div>
+            <div>
+              <label class="required-label" for="confirmation">Confirmation</label>
+              <div class="field">
+                <input
+                  id="confirmation"
+                  type="password"
+                  formControlName="confirmation"
+                  required
+                  autocomplete="new-password"
+                  placeholder="Répétez le mot de passe"
+                />
+              </div>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="ghost-button" (click)="passwordForm.reset()">
+              Annuler</button
+            ><button
+              class="primary-button small"
+              type="submit"
+              [disabled]="passwordForm.invalid || passwordSaving()"
+            >
+              {{ passwordSaving() ? 'Mise à jour…' : 'Modifier le mot de passe' }}
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </div>
+}
